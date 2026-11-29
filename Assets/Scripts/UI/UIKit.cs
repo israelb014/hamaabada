@@ -176,7 +176,21 @@ namespace Hamaabada
         public static void Clear(Transform t) { for (int i = t.childCount - 1; i >= 0; i--) UnityEngine.Object.Destroy(t.GetChild(i).gameObject); }
 
         public static string Money(int v) => "₪" + v.ToString("N0");
-        public static string Stars(float s) { int n = Mathf.RoundToInt(s); return new string('★', n) + new string('☆', 5 - n); }
+        public static string Stars(float s) => $"דירוג {Mathf.RoundToInt(s)}/5";
+
+        /// Five star icons (the fonts have no star glyph).
+        public static RectTransform StarRow(Transform parent, float value, float size)
+        {
+            var r = Rect("stars", parent);
+            var h = HList(r, size * .12f, 0, TextAnchor.MiddleCenter); h.reverseArrangement = false;
+            for (int i = 0; i < 5; i++)
+            {
+                bool on = i < Mathf.RoundToInt(value);
+                Icon(r, on ? "star" : "star_line", on ? Theme.Gold : new Color(.6f, .6f, .6f, .6f), size).Size(size, size);
+            }
+            r.Size(size * 5.6f, size);
+            return r;
+        }
     }
 
     /// Small press feedback for buttons.

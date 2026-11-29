@@ -129,7 +129,7 @@ namespace Hamaabada
             if (C == null) return;
             var s = C.S;
             money.text = C.Free ? "∞" : UI.Money(s.money);
-            levelTxt.text = s.free ? "∞" : s.level.ToString();
+            levelTxt.text = s.free ? "10" : s.level.ToString();
             xpFill.fillAmount = s.free ? 1 : s.xp / (float)Career.XpFor(s.level);
             dayTxt.text = C.Free ? "הרכבה חופשית" : $"יום {s.day}";
             int pend = s.deliveries.Count;
@@ -171,7 +171,7 @@ namespace Hamaabada
                 bool done = Rules.FaultFixed(W.Dev, f);
                 bool hidden = f.StartsWith("broken") && !job.seen.Contains(f.Split(':')[1]) && !job.tutorial && !done;
                 string name = hidden ? "אבחון נדרש" : f.StartsWith("broken") ? "להחליף: " + W.Dev.D.Slot(f.Split(':')[1]).label : Rules.FaultName(f);
-                return (done ? "<color=#4CD38A>✓</color> " : "<color=#FF9F45>•</color> ") + name;
+                return (done ? "<color=#4CD38A>• בוצע: </color>" : "<color=#FF9F45>•</color> ") + name;
             });
             jobFaults.text = string.Join("\n", lines) + $"\n<color=#8EA3BA>תשלום: {UI.Money(job.pay)} · עד יום {job.dayAccepted + job.deadline}</color>";
             var why = Rules.NotClosed(W.Dev);
@@ -208,7 +208,7 @@ namespace Hamaabada
                 if (!W.View) h = C.Free ? "בחר מכשיר להרכבה" : C.S.jobs.Any(j => j.status == "accepted") ? "פתח את הטלפון ושים מכשיר על השולחן" : "פתח את הטלפון כדי לקבל עבודות חדשות";
                 else if (job != null && showHints) h = Jobs.Hint(C.S, job, W.Dev, W.lastBoot, W.poweredOnce);
                 else if (C.Free) h = FreeHint();
-                hintPill.gameObject.SetActive(h != null);
+                hintPill.gameObject.SetActive(h != null && UIRoot.I.stack.Count == 0);
                 if (h != null && h != lastHint) { hint.text = h; lastHint = h; Tween.Run(Tween.Anim(.25f, t => hintPill.localScale = Vector3.one * Mathf.Lerp(1.05f, 1, t))); }
                 UpdateDevice();
             }

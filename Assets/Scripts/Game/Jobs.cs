@@ -26,7 +26,7 @@ namespace Hamaabada
             new Kind { id = "pc_overheat", cat = Cat.Desktop, labor = 220, xp = 55, faults = new[] { "dust", "paste:cooler" },
                 texts = new[] { "המחשב נכבה אחרי עשר דקות של משחק", "המאוורר מרעיש כמו מטוס והמחשב נכבה לבד באמצע עבודה", "המחשב נהיה רותח ונכבה. מה קורה איתו?" } },
             new Kind { id = "pc_ram", cat = Cat.Desktop, labor = 160, xp = 50, faults = new[] { "broken:ram_0" },
-                texts = new[] { "המחשב מצפצף שלוש פעמים ולא עולה", "המחשב נדלק, המסך נשאר שחור ושומעים צפצופים" } },
+                texts = new[] { "המחשב קורס עם מסך כחול כמה פעמים ביום", "המחשב נהיה איטי, ואני רואה שיש פחות זיכרון ממה שקניתי" } },
             new Kind { id = "pc_psu", cat = Cat.Desktop, labor = 170, xp = 50, faults = new[] { "broken:psu" },
                 texts = new[] { "לחצתי על כפתור ההדלקה ושום דבר לא קורה", "היה ריח של שרוף ומאז המחשב לא נדלק בכלל" } },
             new Kind { id = "pc_gpu", cat = Cat.Desktop, labor = 200, xp = 60, level = 2, faults = new[] { "broken:gpu" },
@@ -377,6 +377,7 @@ namespace Hamaabada
                     if (b != null && b.code != "--" && !b.boots && s.upgrades.Contains("post")) return $"כרטיס ה-POST מראה {b.code}: {PostMeaning(b.code)}";
                     if (b != null && b.beeps == 3) return "שלושה צפצופים = בעיה בזיכרון. נסה להוציא כל מקל זיכרון בנפרד ולהדליק";
                     if (b != null && b.beeps == 1) return "צפצוף ארוך ושניים קצרים = בעיה בכרטיס המסך";
+                    if (sd.type == "ram") return b != null && b.boots ? "המחשב עולה. פתח את הבדיקות ← 'מידע מערכת' ובדוק כמה זיכרון מזוהה" : "בעיה בזיכרון: בדוק את מקלות הזיכרון";
                     if (sd.type == "fan") return "הדלק את המחשב והסתכל איזה מאוורר לא מסתובב";
                     if (sd.type == "ssd") return "המחשב לא מוצא כונן: הכונן כנראה תקול";
                     return s.upgrades.Contains("post") ? "הסתכל בקוד על כרטיס ה-POST" : "אין צפצוף ואין תמונה: כנראה לוח האם. כרטיס POST (שדרוג) היה עוזר לוודא";

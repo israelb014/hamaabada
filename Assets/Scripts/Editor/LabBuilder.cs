@@ -108,7 +108,7 @@ namespace Hamaabada.EditorTools
             Place("keyboard_mouse", new Vector3(.6f, .76f, -.12f), -6, 1, b1);
             Place("bench_psu", new Vector3(-.68f, .76f, .2f), 12, 1, b1);
             Place("desk_lamp_arm_01", new Vector3(-.88f, .76f, .1f), 150, 1, b1);
-            Place("office_notepads", new Vector3(.25f, .76f, -.22f), 20, 1, b1);
+            Place("office_notepads", new Vector3(.62f, .76f, -.3f), 20, 1, b1);
             Place("screwdrivers_02", new Vector3(.3f, .763f, .12f), 80, 1, b1);
             Place("measuring_tape_01", new Vector3(-.45f, .763f, .24f), 30, 1, b1);
             Place("multi_cleaner_bottle", new Vector3(-.55f, 1.69f, .27f), 0, 1, b1);

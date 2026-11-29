@@ -168,7 +168,7 @@ def label(name, w, h, bg, lines, metal=0.0, smooth=0.4, border=None, stripe=None
 def labels():
     W, G, T, O = (240, 240, 240), (150, 150, 155), (40, 200, 190), (255, 150, 60)
     ihs = (170, 172, 176)
-    label("lbl_cpu_intol", 512, 512, ihs, [("intol", .1, .1, .18, (60, 60, 70), True), ("CORE i7-14700", .1, .38, .09, (70, 70, 80), True), ("3.40GHz  SRN3X", .1, .52, .07, (80, 80, 90), False), ("X4219A07  MALAY", .1, .64, .06, (90, 90, 95), False)], metal=1, smooth=.75)
+    label("lbl_cpu_intol", 512, 512, ihs, [("intol", .1, .1, .18, (60, 60, 70), True), ("KORE i7-14700", .1, .38, .09, (70, 70, 80), True), ("3.40GHz  SRN3X", .1, .52, .07, (80, 80, 90), False), ("X4219A07  MALAY", .1, .64, .06, (90, 90, 95), False)], metal=1, smooth=.75)
     label("lbl_cpu_amb", 512, 512, ihs, [("AMB", .1, .1, .2, (60, 60, 70), True), ("RAIZEN 7 7800", .1, .4, .09, (70, 70, 80), True), ("100-000000910", .1, .54, .07, (80, 80, 90), False), ("DIFFUSED IN TAIWAN", .1, .66, .055, (90, 90, 95), False)], metal=1, smooth=.75)
     label("lbl_ssd_sumsang", 1024, 700, (26, 26, 30), [("SUMSANG", .08, .12, .12, W, True), ("SSD 870 EVA", .08, .3, .1, (210, 210, 210), True), ("1TB", .08, .48, .16, T, True), ("SATA III 6Gb/s", .08, .72, .06, G, False)], stripe=(40, 40, 46))
     label("lbl_ssd_westorn", 1024, 700, (30, 60, 140), [("Westorn Digit", .08, .12, .1, W, True), ("BLUE SA510", .08, .32, .1, W, True), ("500GB", .08, .5, .14, W, True)])
@@ -180,7 +180,7 @@ def labels():
     label("lbl_m2", 1024, 256, (22, 22, 24), [("SUMSANG 990 PRO", .05, .18, .3, W, True), ("NVMe M.2 2TB", .05, .58, .26, T, False)])
     label("lbl_bat_laptop", 1024, 512, (20, 20, 22), [("Li-ion BATTERY PACK", .06, .12, .1, W, True), ("11.4V  56Wh  4900mAh", .06, .32, .09, (200, 200, 200), False), ("!  DO NOT PUNCTURE", .06, .55, .08, O, True), ("MODEL LB-56A", .06, .74, .07, G, False)])
     label("lbl_bat_phone", 512, 1024, (30, 30, 34), [("Li-ion", .1, .1, .07, W, True), ("3.88V", .1, .2, .06, (200, 200, 200), False), ("4500mAh", .1, .28, .06, (200, 200, 200), False), ("17.4Wh", .1, .36, .06, T, True)])
-    label("lbl_gpu_nvidra", 1024, 256, (14, 14, 16), [("NVIDRA", .06, .15, .5, (230, 230, 230), True), ("GTX 4070", .58, .25, .4, (120, 220, 110), True)])
+    label("lbl_gpu_nvidra", 1024, 256, (14, 14, 16), [("NVIDRA", .06, .15, .5, (230, 230, 230), True), ("RTZ 4070", .58, .25, .4, (120, 220, 110), True)])
     label("lbl_gpu_radian", 1024, 256, (14, 14, 16), [("AMB RADIAN", .05, .2, .42, (240, 70, 60), True), ("RX 7800", .65, .25, .4, W, True)])
     label("lbl_playbox", 1024, 256, (235, 236, 240), [("PlayBox 5", .08, .15, .55, (30, 40, 70), True)])
     label("lbl_xstation", 1024, 256, (20, 22, 24), [("XSTATION", .08, .18, .5, (130, 220, 120), True)])
@@ -210,8 +210,8 @@ def misc():
             d.polygon(pts, fill=(0, 0, 0, 0))
     img.save(os.path.join(GEN, "mesh_hex.png"))
     # dust: soft grey fuzz with alpha
-    S = 1024; n = noise(S, S, 64, 11); n2 = noise(S, S, 8, 12)
-    a = np.clip((n * .7 + n2 * .5 - .35) * 1.8, 0, 1)
+    S = 1024; n = noise(S, S, 24, 11); n2 = noise(S, S, 3, 12)
+    a = np.clip(.35 + (n - .5) * .5 + (n2 - .5) * .9, 0, 1)
     rgb = np.dstack([np.full((S, S), 150), np.full((S, S), 140), np.full((S, S), 125)])
     Image.fromarray(np.dstack([rgb, a * 255]).astype(np.uint8), "RGBA").save(os.path.join(GEN, "dust.png"))
     # screen crack overlay (alpha)

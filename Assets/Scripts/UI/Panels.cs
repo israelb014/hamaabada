@@ -152,7 +152,9 @@ namespace Hamaabada
             var b = DeviceView.BoundsOf(g.transform, stage);
             float r = b.extents.magnitude;
             var dir = Quaternion.Euler(28, -35, 0) * Vector3.back;
-            cam.transform.position = stage.TransformPoint(b.center) - dir * (r / Mathf.Sin(cam.fieldOfView * .5f * Mathf.Deg2Rad)) * 1.02f;
+            if (d.type is "ssd" or "hdd" or "laptop_battery" or "ram_sodimm" or "laptop_keyboard" or "console_heatsink" or "console_fan" or "stick_module" or "phone_battery" or "phone_camera" or "phone_port" or "hdmi_port") dir = Quaternion.Euler(55, -30, 0) * Vector3.back;
+            if (d.type is "laptop_ram" or "laptop_fan" or "laptop_screen" or "phone_back") dir = Quaternion.Euler(-55, -30, 0) * Vector3.back;
+            cam.transform.position = stage.TransformPoint(b.center) + dir * (r / Mathf.Sin(cam.fieldOfView * .5f * Mathf.Deg2Rad)) * 1.02f;
             cam.transform.LookAt(stage.TransformPoint(b.center));
             var rt = RenderTexture.GetTemporary(256, 256, 24, RenderTextureFormat.ARGB32); rt.antiAliasing = 4;
             cam.targetTexture = rt; light.enabled = true;
@@ -234,7 +236,7 @@ namespace Hamaabada
                 var row = UI.Rect("row", card.transform); row.Size(-1, 34);
                 UI.HList(row, 8, 0, TextAnchor.MiddleCenter).childForceExpandWidth = true;
                 UI.Txt(row, UI.Money(p.price), 28, Theme.TealDim, TextAlignmentOptions.Right, true).Flex();
-                UI.Txt(row, UI.Stars(p.stars), 22, Theme.Gold, TextAlignmentOptions.Left).Flex();
+                UI.StarRow(row, p.stars, 22).Flex();
                 int inCart = cart.TryGetValue(p, out var n) ? n : 0;
                 int owned = C.Free ? 0 : p.id == "paste" ? C.S.pasteUses : C.S.inventory.Count(x => x.def == p.id && x.job == null && !x.broken);
                 string label = locked ? $"נפתח ברמה {Math.Max(p.level, Catalog.CategoryLevel.Min())}" : inCart > 0 ? $"בעגלה: {inCart}  (+)" : "הוסף לעגלה";
@@ -439,7 +441,7 @@ namespace Hamaabada
                 var ic = UI.Img(top, Theme.Navy, "circle"); ic.Size(66, 66); UI.Icon(ic.transform, u.icon, Theme.Teal, 40).rectTransform.At(new Vector2(.5f, .5f), Vector2.zero, new Vector2(40, 40));
                 UI.Txt(top, u.name, 28, Theme.TextDark, TextAlignmentOptions.Right, true).Flex();
                 UI.Txt(card.transform, u.desc, 22, Theme.Muted, TextAlignmentOptions.TopRight).Size(-1, 70);
-                string label = own ? "נרכש ✓" : locked ? $"נפתח ברמה {u.level}" : $"קנה ב-{UI.Money(u.price)}";
+                string label = own ? "נרכש" : locked ? $"נפתח ברמה {u.level}" : $"קנה ב-{UI.Money(u.price)}";
                 UI.Btn(card.transform, label, () => { if (!own && C.BuyUpgrade(up)) { Sound.Play("coin"); App.I.Lab.Apply(); App.I.Hud.BuildTools(); Refresh(); } }, own ? Theme.Green : locked ? Theme.H("#C9C5BC") : Theme.TextDark, own ? Theme.TextDark : Color.white, 26, locked ? "lock" : null, "round16").Size(-1, 66);
             }
         }
@@ -455,8 +457,8 @@ namespace Hamaabada
             var c = Frame("העבודה הוחזרה ללקוח", new Vector2(900, 640), Theme.Card);
             var l = UI.Rect("list", c).Place(Vector2.zero, Vector2.one, new Vector2(50, 40), new Vector2(-50, -120)); UI.VList(l, 14, 0, TextAnchor.UpperCenter);
             UI.Txt(l, j.customer, 32, Theme.TextDark, TextAlignmentOptions.Center, true).Size(-1, 46);
-            var stars = UI.Txt(l, "", 86, Theme.Gold, TextAlignmentOptions.Center, true); stars.Size(-1, 100);
-            Tween.Run(Tween.Anim(1.0f, t => stars.text = UI.Stars(Mathf.Min(o.stars, Mathf.FloorToInt(t * 5.99f)))));
+            var sr = UI.StarRow(l, o.stars, 76); sr.Size(-1, 90);
+            Tween.Run(Tween.Anim(.8f, t => { if (sr) sr.localScale = Vector3.one * Mathf.LerpUnclamped(.4f, 1, Tween.Back(t)); }));
             UI.Txt(l, $"{UI.Money(o.pay)}   ·   +{o.xp} XP", 40, Theme.TealDim, TextAlignmentOptions.Center, true).Size(-1, 56);
             UI.Txt(l, string.Join("\n", o.notes), 26, Theme.TextDark, TextAlignmentOptions.Top).Size(-1, 150);
             UI.Btn(l, "המשך", () => UIRoot.I.Close(this), Theme.Teal, Theme.TextDark, 32).Size(-1, 80);

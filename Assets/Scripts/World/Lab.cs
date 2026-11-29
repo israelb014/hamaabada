@@ -18,8 +18,8 @@ namespace Hamaabada
             if (anchor)
             {
                 var g = new GameObject("neon"); g.transform.SetParent(anchor.transform, false);
-                var t = g.AddComponent<RTLTextMeshPro3D>();
-                t.font = UI.Bold; t.fontSize = 3.2f; t.alignment = TextAlignmentOptions.Center; t.text = "המעבדה";
+                var t = g.AddComponent<TextMeshPro>();
+                t.font = UI.Bold; t.fontSize = 3.2f; t.alignment = TextAlignmentOptions.Center; t.text = "הדבעמה";   // plain TMP draws left to right, so the Hebrew word is stored reversed
                 t.rectTransform.sizeDelta = new Vector2(3, 1);
                 var m = new Material(t.fontSharedMaterial);
                 m.SetColor("_FaceColor", new Color(.2f, 1f, .9f) * 3.5f);

@@ -35,7 +35,7 @@ namespace Hamaabada
             }
             else
             {
-                c.S.inventory.Add(new PartInst { uid = "p" + (c.S.nextId++), def = "paste" });
+                c.S.pasteUses = 6;
                 Jobs.DailyOffers(c.S);
             }
             return c;

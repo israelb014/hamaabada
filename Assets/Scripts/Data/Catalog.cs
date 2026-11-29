@@ -150,7 +150,7 @@ namespace Hamaabada
         static void BuildDevices()
         {
             // ---- desktop tower
-            var pc = new DeviceDef { id = "pc", name = "מחשב נייח", model = "case_tower", cat = Cat.Desktop, camDist = .85f, brand = "Fantex" };
+            var pc = new DeviceDef { id = "pc", name = "מחשב נייח", model = "case_tower", cat = Cat.Desktop, camDist = 1.1f, brand = "Fantex" };
             pc.doors.Add(new DoorDef { obj = "door_side", label = "דלת צד", screws = 2 });
             Sl(pc, "mb", "mb", "slot_mb", "לוח אם").B("cpu", "cooler", "ram_0", "ram_1", "ram_2", "ram_3", "gpu", "m2").Cb("atx", "cpu8", "sata").optional = false;
             Sl(pc, "cpu", "cpu", "slot_cpu", "מעבד", "mb").B("cooler").optional = false;
@@ -171,7 +171,7 @@ namespace Hamaabada
             Devices[pc.id] = pc;
 
             // ---- laptop
-            var lap = new DeviceDef { id = "laptop", name = "מחשב נייד", model = "laptop", cat = Cat.Laptop, flips = true, camDist = .7f, brand = "Lenoro" };
+            var lap = new DeviceDef { id = "laptop", name = "מחשב נייד", model = "laptop", cat = Cat.Laptop, flips = true, camDist = .8f, brand = "Lenoro" };
             lap.doors.Add(new DoorDef { obj = "door_bottom", label = "מכסה תחתון", screws = 8, side = Side.Bottom });
             Sl(lap, "battery", "laptop_battery", "slot_battery", "סוללה").On(Side.Bottom).optional = false;
             Sl(lap, "ram_0", "laptop_ram", "slot_ram_0", "זיכרון עליון").On(Side.Bottom).B("battery");

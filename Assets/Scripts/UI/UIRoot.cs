@@ -79,7 +79,7 @@ namespace Hamaabada
             menu = UI.Rect("menu", safe).Fill();
             panels = UI.Rect("panels", safe).Fill();
             popups = UI.Rect("popups", safe).Fill();
-            toasts = UI.Rect("toasts", safe).Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(-560, 170), new Vector2(560, 560));
+            toasts = UI.Rect("toasts", safe).Place(new Vector2(.5f, 0), new Vector2(.5f, 0), new Vector2(-560, 168), new Vector2(560, 330));
             var tv = UI.VList(toasts, 10, 0, TextAnchor.LowerCenter); tv.childForceExpandWidth = false; tv.childControlWidth = true;
             var tipBg = UI.Img(safe, new Color(.06f, .1f, .17f, .92f), "round16", "tooltip");
             tipRect = tipBg.rectTransform; tipRect.pivot = new Vector2(1, 1);
@@ -131,15 +131,15 @@ namespace Hamaabada
         {
             if (string.IsNullOrEmpty(text)) return;
             var bg = UI.Img(toasts, new Color(.07f, .12f, .2f, .95f), "pill", "toast");
-            var h = UI.HList(bg.transform, 12, 0, TextAnchor.MiddleCenter); h.padding = new RectOffset(34, 34, 14, 14);
+            var h = UI.HList(bg.transform, 12, 0, TextAnchor.MiddleCenter); h.padding = new RectOffset(28, 28, 8, 8);
             var line = UI.Img(bg.transform, Theme.Teal, "circle"); line.Size(14, 14);
-            var t = UI.Txt(bg.transform, text, 27, Theme.Text, TextAlignmentOptions.Right, true);
+            var t = UI.Txt(bg.transform, text, 24, Theme.Text, TextAlignmentOptions.Right, true);
             t.textWrappingMode = TextWrappingModes.Normal;
-            var le = t.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = Mathf.Min(980, 20 + text.Length * 15);
+            var le = t.gameObject.AddComponent<LayoutElement>(); le.preferredWidth = Mathf.Min(900, 20 + text.Length * 13);
             var cg = bg.gameObject.AddComponent<CanvasGroup>();
             Tween.Show(cg, .2f);
             StartCoroutine(Kill(cg, seconds));
-            while (toasts.childCount > 4) Destroy(toasts.GetChild(0).gameObject);
+            while (toasts.childCount > 2) DestroyImmediate(toasts.GetChild(0).gameObject);
         }
 
         System.Collections.IEnumerator Kill(CanvasGroup g, float s)
