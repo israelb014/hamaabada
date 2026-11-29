@@ -71,12 +71,6 @@ namespace Hamaabada.EditorTools
             var id = NamedBuildTarget.Android;
             var fg = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Icon/icon_fg.png");
             var bg = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/Icon/icon_bg.png");
-            foreach (var kind in new[] { UnityEditor.Android.AndroidPlatformIconKind.Legacy, UnityEditor.Android.AndroidPlatformIconKind.Round })
-            {
-                var icons = PlayerSettings.GetPlatformIcons(id, kind);
-                foreach (var i in icons) i.SetTexture(icon);
-                PlayerSettings.SetPlatformIcons(id, kind, icons);
-            }
             var adaptive = PlayerSettings.GetPlatformIcons(id, UnityEditor.Android.AndroidPlatformIconKind.Adaptive);
             foreach (var i in adaptive) i.SetTextures(bg, fg);
             PlayerSettings.SetPlatformIcons(id, UnityEditor.Android.AndroidPlatformIconKind.Adaptive, adaptive);

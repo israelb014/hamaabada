@@ -340,7 +340,7 @@ namespace Hamaabada
                     case "noos": if (Rules.NotClosed(d) == null || d.D.cat == Cat.Desktop) return "פתח את מסך הבדיקות (כפתור המסך) ובחר 'התקנת מערכת הפעלה'"; break;
                     case "virus": return poweredOnce ? "פתח את מסך הבדיקות והפעל 'סריקת וירוסים'" : "הדלק את המחשב ופתח את מסך הבדיקות";
                     case "ram": return $"התקן זיכרון נוסף מהמלאי (סה\"כ לפחות {p[1]}GB). חסר במלאי? קנה בחנות בקטגוריית זיכרון";
-                    case "storage": return $"הוסף כונן כך שיהיו לפחות {int.Parse(p[1]) / 1000f:0.#}TB (חנות ← אחסון)";
+                    case "storage": return $"הוסף כונן כך שיהיו לפחות {int.Parse(p[1]) / 1000f:0.#}TB (חנות, אחסון)";
                     case "gpu": { var g = d.Part("gpu"); if (g != null && g.D.perf < int.Parse(p[1])) { var r = RemoveSteps(d, D.Slot("gpu")); return r ?? "הוצא את כרטיס המסך הישן"; } return "התקן כרטיס מסך חזק (RTZ 4070 / RX 7800 ומעלה)"; }
                     case "psu": { var r = d.Part("psu") != null ? RemoveSteps(d, D.Slot("psu")) : null; return r ?? (d.Part("psu") != null ? "ספק הכוח חלש מדי לכרטיס החדש: הוצא אותו" : "התקן ספק כוח של 750W ומעלה"); }
                     case "broken":
@@ -377,7 +377,7 @@ namespace Hamaabada
                     if (b != null && b.code != "--" && !b.boots && s.upgrades.Contains("post")) return $"כרטיס ה-POST מראה {b.code}: {PostMeaning(b.code)}";
                     if (b != null && b.beeps == 3) return "שלושה צפצופים = בעיה בזיכרון. נסה להוציא כל מקל זיכרון בנפרד ולהדליק";
                     if (b != null && b.beeps == 1) return "צפצוף ארוך ושניים קצרים = בעיה בכרטיס המסך";
-                    if (sd.type == "ram") return b != null && b.boots ? "המחשב עולה. פתח את הבדיקות ← 'מידע מערכת' ובדוק כמה זיכרון מזוהה" : "בעיה בזיכרון: בדוק את מקלות הזיכרון";
+                    if (sd.type == "ram") return b != null && b.boots ? "המחשב עולה. פתח את הבדיקות, 'מידע מערכת' ובדוק כמה זיכרון מזוהה" : "בעיה בזיכרון: בדוק את מקלות הזיכרון";
                     if (sd.type == "fan") return "הדלק את המחשב והסתכל איזה מאוורר לא מסתובב";
                     if (sd.type == "ssd") return "המחשב לא מוצא כונן: הכונן כנראה תקול";
                     return s.upgrades.Contains("post") ? "הסתכל בקוד על כרטיס ה-POST" : "אין צפצוף ואין תמונה: כנראה לוח האם. כרטיס POST (שדרוג) היה עוזר לוודא";

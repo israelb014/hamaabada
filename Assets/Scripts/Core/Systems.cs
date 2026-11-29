@@ -124,7 +124,8 @@ namespace Hamaabada
             foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
             {
                 if (l.bakingOutput.isBaked && l.bakingOutput.lightmapBakeType == LightmapBakeType.Baked) continue;
-                bool keep = !Mobile || tier >= 1 || l.name == "bench_bar" || l.name == "bench2_bar";
+                // Low keeps the few key lights (no shadows) so the baked room still has direct light on the bench
+                bool keep = !Mobile || tier >= 1 || l.name is "bench_bar" or "bench2_bar" or "bench_key" or "lamp_ceiling_a";
                 l.enabled = keep;
                 l.shadows = (Mobile && tier == 0) ? LightShadows.None : (Mobile && tier == 1 && l.name != "bench_bar") ? LightShadows.None : LightShadows.Soft;
             }

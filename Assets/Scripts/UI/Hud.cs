@@ -42,7 +42,7 @@ namespace Hamaabada
             levelTxt = UI.Txt(ringHost, "1", 60, Theme.Text, TextAlignmentOptions.Center, true); levelTxt.rectTransform.Place(new Vector2(0, .3f), new Vector2(1, 1), Vector2.zero, new Vector2(0, -16));
             var lvl = UI.Txt(ringHost, "רמה", 26, Theme.Muted, TextAlignmentOptions.Center, true); lvl.rectTransform.Place(new Vector2(0, .18f), new Vector2(1, .42f));
             var dayPill = UI.Img(root, Theme.Panel2, "round16", "day").rectTransform.At(new Vector2(1, 1), new Vector2(-14, -266), new Vector2(170, 52), new Vector2(1, 1));
-            dayTxt = UI.Txt(dayPill, "", 30, Theme.Text, TextAlignmentOptions.Center, true); dayTxt.rectTransform.Fill(4);
+            dayTxt = UI.Txt(dayPill, "", 30, Theme.Text, TextAlignmentOptions.Center, true); dayTxt.rectTransform.Fill(4); dayTxt.enableAutoSizing = true; dayTxt.fontSizeMin = 16; dayTxt.fontSizeMax = 30;
             endDayBtn = UI.Btn(root, "סיום יום", () => App.I.EndDayAsk(), Theme.Orange, Theme.TextDark, 26, "clock", "round16");
             ((RectTransform)endDayBtn.transform).At(new Vector2(1, 1), new Vector2(-14, -330), new Vector2(170, 58), new Vector2(1, 1));
             // ---- hint pill (mockup #4)
@@ -77,14 +77,14 @@ namespace Hamaabada
             UI.Btn(benchBar, "שולחן 1", () => W.FocusBench(0), Theme.Panel2, Theme.Text, 24, "bench", "round16").Size(158, 70);
             UI.Btn(benchBar, "שולחן 2", () => W.FocusBench(1), Theme.Panel2, Theme.Text, 24, "bench", "round16").Size(158, 70);
             // ---- job card (right, under the level ring)
-            jobCard = UI.Img(root, Theme.Panel, "round32", "job").rectTransform.At(new Vector2(1, .5f), new Vector2(-14, -40), new Vector2(430, 470), new Vector2(1, .5f));
+            jobCard = UI.Img(root, Theme.Panel, "round32", "job").rectTransform.At(new Vector2(1, 1), new Vector2(-14, -400), new Vector2(430, UI.Touch ? 300 : 470), new Vector2(1, 1));
             jobCard.GetComponent<Image>().raycastTarget = true;
             var jv = UI.VList(jobCard, 8, 22, TextAnchor.UpperRight);
             jobTitle = UI.Txt(jobCard, "", 30, Theme.Teal, TextAlignmentOptions.Right, true);
             jobBody = UI.Txt(jobCard, "", 24, Theme.Text, TextAlignmentOptions.TopRight);
-            jobBody.Size(-1, 110);
+            jobBody.Size(-1, UI.Touch ? 70 : 110);
             jobFaults = UI.Txt(jobCard, "", 24, Theme.Muted, TextAlignmentOptions.TopRight);
-            jobFaults.Size(-1, 130);
+            jobFaults.Size(-1, UI.Touch ? 60 : 130);
             returnBtn = UI.Btn(jobCard, "החזר ללקוח", () => App.I.ReturnJob(), Theme.Teal, Theme.TextDark, 28, "check");
             returnBtn.Size(-1, 70);
             returnTxt = returnBtn.GetComponentInChildren<RTLTextMeshPro>();
@@ -219,7 +219,7 @@ namespace Hamaabada
             var d = W.Dev;
             if (d.D.cat != Cat.Desktop) return "פרק והרכב בחופשיות. כל החלקים במלאי";
             foreach (var s in new[] { "mb", "cpu", "cooler", "ram_0", "psu" })
-                if (d.Part(s) == null) return $"התקן {d.D.Slot(s).label} (מלאי ← גרור למקום המסומן)";
+                if (d.Part(s) == null) return $"התקן {d.D.Slot(s).label} (מלאי, גרור למקום המסומן)";
             if (d.Paste("cooler") == 0 && d.Part("cooler") != null) return "הוצא את הקירור ומרח משחה תרמית על המעבד";
             if (!d.AllParts().Any(p => Rules.IsStorage(p.D.type))) return "התקן כונן (SSD או M.2)";
             foreach (var c in Rules.NeededCables(d)) if (!d.cables.Contains(c)) return "חבר את ה" + d.D.cables.First(x => x.id == c).label;

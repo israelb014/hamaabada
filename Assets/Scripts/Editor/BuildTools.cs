@@ -48,6 +48,8 @@ namespace Hamaabada.EditorTools
             Debug.Log("SETUP tmp imported " + Directory.Exists("Assets/TextMesh Pro"));
         }
 
+        public static void Pipes() { Pipelines(); AssetDatabase.SaveAssets(); Debug.Log("SETUP OK pipelines"); }
+
         /// Rebuilds only the scene (after the lab layout changes).
         public static void Scene() { LabBuilder.BuildScene(); AssetDatabase.SaveAssets(); Debug.Log("SETUP OK scene"); }
         public static void Mats() { Materials(); AssetDatabase.SaveAssets(); AssetDatabase.ImportAsset("Assets/Resources/Models", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate); Debug.Log("SETUP OK materials"); }
@@ -106,7 +108,7 @@ namespace Hamaabada.EditorTools
             Pipe("PC_Low", mobR, 1, .85f, false, true, 1024, 512, 1, false, 3f, 1, 4);
             Pipe("Mobile_High", mobR, 2, 1f, true, true, 1024, 512, 1, false, 3f, 1, 4);
             Pipe("Mobile_Medium", mobR, 1, .85f, false, true, 1024, 256, 0, false, 2.5f, 1, 2);
-            Pipe("Mobile_Low", mobR, 1, .7f, false, false, 256, 256, 0, false, 0f, 1, 1);
+            Pipe("Mobile_Low", mobR, 1, .7f, false, false, 256, 256, 0, false, 0f, 1, 4);
             var ultra = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Resources/Pipelines/PC_Ultra.asset");
             GraphicsSettings.defaultRenderPipeline = ultra;
             var qs = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/QualitySettings.asset")[0]);
