@@ -217,8 +217,8 @@ namespace Hamaabada.EditorTools
         static void Materials()
         {
             lit = Shader.Find("Universal Render Pipeline/Lit");
-            Mat("M_SteelBlack", C(.05f, .052f, .058f), .35f, .45f, "plastic", 3, bump: .15f);
-            Mat("M_SteelWhite", C(.82f, .83f, .85f), .2f, .5f, "plastic", 3, bump: .15f);
+            Mat("M_SteelBlack", C(.05f, .052f, .058f), .4f, .48f);
+            Mat("M_SteelWhite", C(.82f, .83f, .85f), .2f, .55f);
             Mat("M_SteelGrey", C(.30f, .32f, .35f), .8f, .5f, "brushed", 2);
             Mat("M_Glass", C(.10f, .12f, .14f, .22f), 0, .96f, mode: Mode.Fade);
             Mat("M_GlassBlack", C(.01f, .012f, .015f), 0, .95f);

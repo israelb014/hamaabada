@@ -107,7 +107,7 @@ namespace Hamaabada.EditorTools
         // ---------------------------------------------------------------- icon rendered from a 3D scene
         public static void Icon()
         {
-            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             ModelLib.Loader = n => AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Resources/Models/" + n + ".fbx");
             var pc = ModelLib.Spawn("case_tower");
             ModelLib.Find(pc.transform, "door_side").gameObject.SetActive(false);
@@ -115,46 +115,45 @@ namespace Hamaabada.EditorTools
             Put("mb_atx", "slot_mb"); Put("cpu_intol", "slot_cpu"); Put("cooler_tower", "slot_cooler");
             Put("ram_ddr", "slot_ram_0"); Put("ram_ddr", "slot_ram_2"); Put("gpu_3fan", "slot_gpu"); Put("psu", "slot_psu");
             Put("fan120", "slot_fan_f0"); Put("fan120", "slot_fan_f1"); Put("fan120", "slot_fan_r");
-            pc.transform.rotation = Quaternion.Euler(0, 24, 0);
-            var sd = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Decor/screwdriver.fbx");
-            var screw = UnityEngine.Object.Instantiate(sd); ModelLib.Normalize(screw.transform);
-            screw.transform.position = new Vector3(-.06f, .0f, -.2f); screw.transform.rotation = Quaternion.Euler(0, 60, 82); screw.transform.localScale = Vector3.one * 1.5f;
-            // brighter RGB for the icon
+            var white = AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Materials/M_SteelWhite.mat");
             foreach (var r in pc.GetComponentsInChildren<Renderer>())
-                if (r.name.StartsWith("rgb")) { var b = new MaterialPropertyBlock(); b.SetColor("_EmissionColor", new Color(0, 5f, 4.3f)); r.SetPropertyBlock(b); }
+            {
+                if (r.name.StartsWith("rgb")) { var b = new MaterialPropertyBlock(); b.SetColor("_EmissionColor", new Color(0, 6f, 5f)); r.SetPropertyBlock(b); }
+                if (r.transform.parent == pc.transform && !r.name.StartsWith("rgb")) r.sharedMaterials = r.sharedMaterials.Select(m => m && m.name == "M_SteelBlack" ? white : m).ToArray();
+            }
+            pc.transform.rotation = Quaternion.Euler(0, 28, 0);
+            var sd = UnityEngine.Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Models/Decor/screwdriver.fbx")); ModelLib.Normalize(sd.transform);
+            sd.transform.position = new Vector3(.17f, .01f, -.2f); sd.transform.rotation = Quaternion.Euler(0, -35, 90); sd.transform.localScale = Vector3.one * 1.6f;
             var camGo = new GameObject("cam"); var cam = camGo.AddComponent<Camera>();
-            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.fieldOfView = 30;
-            var data = camGo.AddComponent<UniversalAdditionalCameraData>(); data.renderPostProcessing = true;
-            cam.transform.position = new Vector3(-.42f, .55f, -.82f); cam.transform.LookAt(new Vector3(-.02f, .23f, 0));
-            void L(Vector3 pos, Color c, float i, float angle) { var g = new GameObject("l"); g.transform.position = pos; g.transform.LookAt(new Vector3(0, .25f, 0)); var l = g.AddComponent<Light>(); l.type = LightType.Spot; l.color = c; l.intensity = i; l.range = 4; l.spotAngle = angle; l.shadows = LightShadows.Soft; }
-            L(new Vector3(-.6f, 1f, -.8f), new Color(1, .93f, .85f), 6, 50);
-            L(new Vector3(.8f, .6f, .5f), new Color(.2f, 1f, .9f), 8, 60);
-            L(new Vector3(-.2f, .35f, -.5f), new Color(.3f, .9f, 1f), 1.5f, 80);
-            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(.12f, .16f, .24f);
-            var vol = new GameObject("fx").AddComponent<Volume>(); vol.isGlobal = true;
-            vol.sharedProfile = AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/PostFX.asset");
+            cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0, 0, 0, 0); cam.fieldOfView = 26; cam.allowHDR = false;
+            var center = new Vector3(0, .24f, 0);
+            cam.transform.position = center + Quaternion.Euler(16, -20, 0) * new Vector3(0, 0, -1.45f); cam.transform.LookAt(center);
+            var dl = new GameObject("sun").AddComponent<Light>(); dl.type = LightType.Directional; dl.intensity = 1.6f; dl.transform.rotation = Quaternion.Euler(40, 30, 0); dl.shadows = LightShadows.Soft; dl.color = new Color(1, .95f, .9f);
+            void L(Vector3 pos, Color c, float i) { var g = new GameObject("l"); g.transform.position = pos; g.transform.LookAt(center); var l = g.AddComponent<Light>(); l.type = LightType.Spot; l.color = c; l.intensity = i; l.range = 6; l.spotAngle = 60; }
+            L(new Vector3(.9f, .7f, .6f), new Color(.2f, 1f, .9f), 14);
+            L(new Vector3(-.3f, .3f, -.7f), new Color(.5f, .9f, 1f), 6);
+            L(new Vector3(0, .25f, -.25f), new Color(.4f, 1f, .9f), 2);
+            RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = new Color(.25f, .3f, .4f);
             Directory.CreateDirectory("Assets/Art/Icon");
             var fg = Grab(cam, 1024);
-            // background: navy with a teal radial glow
             var bg = new Texture2D(1024, 1024, TextureFormat.RGBA32, false);
             for (int y = 0; y < 1024; y++) for (int x = 0; x < 1024; x++)
             {
-                float dx = (x - 560) / 520f, dy = (y - 540) / 520f, g = Mathf.Exp(-(dx * dx + dy * dy) * 2.2f);
-                bg.SetPixel(x, y, new Color(.05f + .05f * g, .09f + .45f * g, .16f + .4f * g, 1));
+                float dx = (x - 540) / 520f, dy = (y - 560) / 520f, g = Mathf.Exp(-(dx * dx + dy * dy) * 2.4f);
+                bg.SetPixel(x, y, new Color(.04f + .06f * g, .07f + .42f * g, .13f + .38f * g, 1));
             }
             bg.Apply();
             var full = new Texture2D(1024, 1024, TextureFormat.RGBA32, false);
             var fp = fg.GetPixels(); var bp = bg.GetPixels();
-            for (int i = 0; i < fp.Length; i++) { var a = fp[i].a; full.SetPixel(i % 1024, i / 1024, Color.Lerp(bp[i], new Color(fp[i].r, fp[i].g, fp[i].b, 1), a)); }
+            for (int i = 0; i < fp.Length; i++) { float a = Mathf.Clamp01(fp[i].a); full.SetPixel(i % 1024, i / 1024, Color.Lerp(bp[i], new Color(fp[i].r, fp[i].g, fp[i].b, 1), a)); }
             full.Apply();
             File.WriteAllBytes("Assets/Art/Icon/icon.png", full.EncodeToPNG());
             File.WriteAllBytes("Assets/Art/Icon/icon_bg.png", bg.EncodeToPNG());
-            // adaptive foreground: the same render shrunk into the safe zone
             var fgSmall = new Texture2D(1024, 1024, TextureFormat.RGBA32, false);
-            var clear = new Color[1024 * 1024]; fgSmall.SetPixels(clear);
+            fgSmall.SetPixels(new Color[1024 * 1024]);
             for (int y = 0; y < 1024; y++) for (int x = 0; x < 1024; x++)
             {
-                float u = (x - 512) / .68f + 512, v = (y - 512) / .68f + 512;
+                float u = (x - 512) / .7f + 512, v = (y - 512) / .7f + 512;
                 if (u < 0 || v < 0 || u >= 1024 || v >= 1024) continue;
                 fgSmall.SetPixel(x, y, fg.GetPixelBilinear(u / 1024f, v / 1024f));
             }
