@@ -1,0 +1,245 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace Hamaabada.EditorTools
+{
+    /// Builds the lab scene: room, benches, props, lights, probes, post-processing and the App object.
+    /// Objects that upgrades switch on live under "UPG_<id>" roots; runtime code finds stations and anchors by name.
+    public static class LabBuilder
+    {
+        const StaticEditorFlags Static = StaticEditorFlags.ContributeGI | StaticEditorFlags.ReflectionProbeStatic | StaticEditorFlags.BatchingStatic | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic;
+        static Transform env;
+
+        static Material M(string n) => AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/Materials/" + n + ".mat");
+
+        static GameObject Place(string model, Vector3 pos, float rotY = 0, float scale = 1, Transform parent = null, bool isStatic = true, Vector3? rot = null)
+        {
+            string path = File.Exists("Assets/Resources/Models/" + model + ".fbx") ? "Assets/Resources/Models/" + model + ".fbx" : "Assets/Models/Decor/" + model + ".fbx";
+            var src = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (src == null) { Debug.LogError("MODEL MISSING " + model); return new GameObject(model); }
+            var g = (GameObject)PrefabUtility.InstantiatePrefab(src);
+            PrefabUtility.UnpackPrefabInstance(g, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            ModelLib.Normalize(g.transform);
+            g.transform.SetParent(parent ? parent : env, false);
+            g.transform.localPosition = pos; g.transform.localRotation = Quaternion.Euler(rot ?? new Vector3(0, rotY, 0)); g.transform.localScale = Vector3.one * scale;
+            foreach (var t in g.GetComponentsInChildren<Transform>(true))
+            {
+                if (isStatic && !t.name.StartsWith("rgb") && !t.name.StartsWith("dyn")) GameObjectUtility.SetStaticEditorFlags(t.gameObject, Static);
+                var r = t.GetComponent<MeshRenderer>();
+                if (r) { r.shadowCastingMode = ShadowCastingMode.On; r.receiveGI = isStatic ? ReceiveGI.Lightmaps : ReceiveGI.LightProbes; }
+            }
+            return g;
+        }
+
+        static GameObject Cube(string name, Vector3 pos, Vector3 size, string mat, Transform parent = null, Vector2? tile = null)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            g.name = name; g.transform.SetParent(parent ? parent : env, false);
+            g.transform.localPosition = pos; g.transform.localScale = size;
+            var r = g.GetComponent<MeshRenderer>(); r.sharedMaterial = M(mat);
+            Object.DestroyImmediate(g.GetComponent<Collider>());
+            GameObjectUtility.SetStaticEditorFlags(g, Static);
+            // world-scaled UVs: give the cube its own mesh with UVs in metres
+            var mf = g.GetComponent<MeshFilter>();
+            var mesh = Object.Instantiate(mf.sharedMesh); mesh.name = name + "_mesh";
+            var v = mesh.vertices; var n = mesh.normals; var uv = new Vector2[v.Length];
+            for (int i = 0; i < v.Length; i++)
+            {
+                var p = Vector3.Scale(v[i], size); var a = n[i];
+                uv[i] = Mathf.Abs(a.x) > .5f ? new Vector2(p.z, p.y) : Mathf.Abs(a.y) > .5f ? new Vector2(p.x, p.z) : new Vector2(p.x, p.y);
+            }
+            mesh.uv = uv; Unwrapping.GenerateSecondaryUVSet(mesh);
+            Directory.CreateDirectory("Assets/Scenes/Meshes");
+            AssetDatabase.CreateAsset(mesh, "Assets/Scenes/Meshes/" + name + ".asset");
+            mf.sharedMesh = mesh;
+            return g;
+        }
+
+        static Light AddLight(string name, LightType type, Vector3 pos, Vector3 euler, Color c, float intensity, float range, float angle = 60, LightmapBakeType bake = LightmapBakeType.Mixed, LightShadows shadows = LightShadows.Soft, Transform parent = null)
+        {
+            var g = new GameObject(name); g.transform.SetParent(parent ? parent : env, false);
+            g.transform.localPosition = pos; g.transform.localEulerAngles = euler;
+            var l = g.AddComponent<Light>();
+            l.type = type; l.color = c; l.intensity = intensity; l.range = range; l.spotAngle = angle; l.innerSpotAngle = angle * .55f;
+            l.lightmapBakeType = bake; l.shadows = shadows; l.shadowStrength = .9f; l.shadowBias = .02f; l.shadowNormalBias = .2f;
+            var ad = g.AddComponent<UniversalAdditionalLightData>();
+            ad.softShadowQuality = SoftShadowQuality.UsePipelineSettings;
+            return l;
+        }
+
+        static Transform Group(string name, Transform parent = null)
+        {
+            var g = new GameObject(name); g.transform.SetParent(parent ? parent : env, false); return g.transform;
+        }
+
+        public static void BuildScene()
+        {
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            if (Directory.Exists("Assets/Scenes/Meshes")) AssetDatabase.DeleteAsset("Assets/Scenes/Meshes");
+            env = new GameObject("Lab").transform;
+
+            // ---- room 8 x 6.5 x 3 m; the main bench sits against the back wall (z = 1.33)
+            Cube("floor", new Vector3(0, -.05f, -1.4f), new Vector3(8, .1f, 5.5f), "M_Floor");
+            Cube("ceiling", new Vector3(0, 3.05f, -1.4f), new Vector3(8, .1f, 5.5f), "M_Ceiling");
+            Cube("wall_back", new Vector3(0, 1.5f, 1.4f), new Vector3(8, 3, .1f), "M_Wall");
+            Cube("wall_front", new Vector3(0, 1.5f, -4.2f), new Vector3(8, 3, .1f), "M_Wall");
+            Cube("wall_left", new Vector3(-4.05f, 1.5f, -1.4f), new Vector3(.1f, 3, 5.5f), "M_Wall");
+            // right wall with a window opening (z -2.2 .. -0.2, y 0.9 .. 2.4)
+            Cube("wall_right_a", new Vector3(4.05f, 1.5f, -3.2f), new Vector3(.1f, 3, 2f), "M_Wall");
+            Cube("wall_right_b", new Vector3(4.05f, 1.5f, .6f), new Vector3(.1f, 3, 1.6f), "M_Wall");
+            Cube("wall_right_c", new Vector3(4.05f, .45f, -1.2f), new Vector3(.1f, .9f, 2f), "M_Wall");
+            Cube("wall_right_d", new Vector3(4.05f, 2.7f, -1.2f), new Vector3(.1f, .6f, 2f), "M_Wall");
+            Cube("window_view", new Vector3(4.2f, 1.65f, -1.2f), new Vector3(.02f, 1.5f, 2f), "M_Window");
+            Cube("window_frame_t", new Vector3(4.0f, 2.42f, -1.2f), new Vector3(.08f, .04f, 2.04f), "M_AluDark");
+            Cube("window_frame_b", new Vector3(4.0f, .88f, -1.2f), new Vector3(.12f, .04f, 2.04f), "M_AluDark");
+            Cube("window_frame_m", new Vector3(4.0f, 1.65f, -1.2f), new Vector3(.06f, 1.5f, .04f), "M_AluDark");
+            Cube("skirting", new Vector3(0, .05f, 1.34f), new Vector3(8, .1f, .02f), "M_DarkWood");
+            Cube("wainscot", new Vector3(0, .6f, 1.345f), new Vector3(8, 1.2f, .01f), "M_WallDark");
+
+            // ---- main bench and its props
+            var b1 = Group("Bench1"); b1.localPosition = new Vector3(0, 0, .9f);
+            Place("bench", Vector3.zero, 0, 1, b1);
+            Place("monitor", new Vector3(.62f, .76f, .2f), -14, 1, b1);
+            Place("keyboard_mouse", new Vector3(.6f, .76f, -.12f), -6, 1, b1);
+            Place("bench_psu", new Vector3(-.68f, .76f, .2f), 12, 1, b1);
+            Place("desk_lamp_arm_01", new Vector3(-.88f, .76f, .1f), 150, 1, b1);
+            Place("office_notepads", new Vector3(.25f, .76f, -.22f), 20, 1, b1);
+            Place("screwdrivers_02", new Vector3(.3f, .763f, .12f), 80, 1, b1);
+            Place("measuring_tape_01", new Vector3(-.45f, .763f, .24f), 30, 1, b1);
+            Place("multi_cleaner_bottle", new Vector3(-.55f, 1.69f, .27f), 0, 1, b1);
+            Place("lubricant_spray", new Vector3(-.4f, 1.69f, .27f), 40, 1, b1);
+            Place("cardboard_box_01", new Vector3(.55f, 1.69f, .27f), 10, .6f, b1);
+            Place("pliers", new Vector3(-.2f, 1.25f, .38f), 0, 1, b1, true, new Vector3(-90, 0, 90));
+            Place("screwdriver", new Vector3(-.05f, 1.25f, .38f), 0, 1, b1, true, new Vector3(-90, 0, 90));
+            Place("flathead_screwdriver", new Vector3(.05f, 1.25f, .38f), 0, 1, b1, true, new Vector3(-90, 0, 90));
+            Place("metal_stool_01", new Vector3(-.2f, 0, -.75f), 20, 1, b1);
+            var slot1 = new GameObject("DeviceAnchor"); slot1.transform.SetParent(b1, false); slot1.transform.localPosition = new Vector3(-.2f, .765f, -.03f);
+            var mon1 = new GameObject("MonitorAnchor"); mon1.transform.SetParent(b1, false); mon1.transform.localPosition = new Vector3(.62f, 1.1f, .2f);
+
+            // ---- room props
+            Place("tool_cart", new Vector3(1.35f, 0, .8f), -90);
+            Place("metal_tool_chest", new Vector3(-1.55f, 0, 1.05f), 0);
+            Place("potted_plant_02", new Vector3(-2.2f, 0, 1.0f), 0);
+            Place("wall_clock", new Vector3(-.3f, 2.4f, 1.34f), 0, 1, null, true, new Vector3(-90, 0, 0));
+            Place("hanging_industrial_lamp", new Vector3(-.2f, 3.0f, .55f), 0);
+            Place("hanging_industrial_lamp", new Vector3(-.2f, 3.0f, -1.8f), 0);
+            Place("mounted_fluorescent_lights", new Vector3(2.0f, 2.98f, -1.2f), 90);
+            Place("plastic_crate_01", new Vector3(-1.0f, 0, 1.0f), 15);
+            Place("industrial_wall_lamp", new Vector3(-4.0f, 2.0f, -1.0f), 90);
+            Place("drawer_cabinet", new Vector3(-3.6f, 0, .9f), 0);
+
+            // ---- upgrade groups (switched on by Lab.cs)
+            var u = Group("Upgrades");
+            var g2 = Group("UPG_bench2", u); g2.localPosition = new Vector3(2.35f, 0, .9f);
+            Place("bench", Vector3.zero, 0, 1, g2);
+            Place("monitor", new Vector3(.62f, .76f, .2f), -14, 1, g2);
+            Place("desk_lamp_arm_01", new Vector3(-.88f, .76f, .1f), 150, 1, g2);
+            var slot2 = new GameObject("DeviceAnchor"); slot2.transform.SetParent(g2, false); slot2.transform.localPosition = new Vector3(-.2f, .765f, -.03f);
+            var mon2 = new GameObject("MonitorAnchor"); mon2.transform.SetParent(g2, false); mon2.transform.localPosition = new Vector3(.62f, 1.1f, .2f);
+            Place("tool_compressor", new Vector3(-1.05f, 0, 1.0f), 25, 1, Group("UPG_air", u));
+            var air = Place("tool_airduster", new Vector3(-.42f, .763f, 1.12f), 0, 1, Group("UPG_air_can", u));
+            Place("tool_thermalcam", new Vector3(.15f, 1.69f, 1.17f), 200, 1, Group("UPG_thermal", u));
+            Place("tool_multimeter", new Vector3(-.72f, .763f, .75f), 160, 1, Group("UPG_meter", u));
+            Place("tool_postcard", new Vector3(.95f, .763f, .62f), 30, 1, Group("UPG_post", u));
+            Place("tool_solder", new Vector3(-.85f, .763f, .7f), 200, 1, Group("UPG_solder", u));
+            Place("tool_heatgun", new Vector3(.9f, .763f, 1.12f), 160, 1, Group("UPG_heatgun", u));
+            var sh = Group("UPG_shelves", u);
+            Place("steel_frame_shelves_01", new Vector3(-3.5f, 0, -.6f), 90, 1, sh);
+            Place("shelf_unit", new Vector3(-3.6f, 0, -2.4f), 90, 1, sh);
+            for (int i = 0; i < 4; i++) Place("cardboard_box_01", new Vector3(-3.6f, .17f + (i % 2) * .45f, -2.7f + (i / 2) * .5f), i * 17, .7f, sh);
+            var d1 = Group("UPG_decor1", u);
+            Place("potted_plant_04", new Vector3(2.0f, .76f, 1.12f), 0, 1, d1);
+            Place("standing_picture_frame_01", new Vector3(-.75f, 1.69f, 1.17f), 190, 1, d1);
+            Place("wooden_bookshelf_worn", new Vector3(3.5f, 0, 1.1f), 180, 1, d1);
+            var d2 = Group("UPG_decor2", u);
+            var neon = new GameObject("NeonAnchor"); neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.25f, 1.33f);
+            AddLight("neon_glow", LightType.Point, new Vector3(1.2f, 2.2f, 1.1f), Vector3.zero, new Color(.2f, 1f, .9f), 1.2f, 2.5f, 0, LightmapBakeType.Realtime, LightShadows.None, d2);
+
+            // ---- lights (night lab: warm lamps, cool bench light bar, teal monitor glow, moon through the window)
+            var L = Group("Lights");
+            AddLight("bench_bar", LightType.Spot, new Vector3(0, 1.62f, .82f), new Vector3(82, 0, 0), new Color(1f, .96f, .9f), 6f, 4f, 110, LightmapBakeType.Mixed, LightShadows.Soft, L);
+            AddLight("bench_key", LightType.Spot, new Vector3(-.6f, 2.2f, -.4f), new Vector3(52, 28, 0), new Color(1f, .9f, .78f), 9f, 6f, 55, LightmapBakeType.Mixed, LightShadows.Soft, L);
+            AddLight("lamp_ceiling_a", LightType.Spot, new Vector3(-.2f, 2.55f, .55f), new Vector3(90, 0, 0), new Color(1f, .78f, .52f), 5f, 5f, 95, LightmapBakeType.Mixed, LightShadows.Soft, L);
+            AddLight("lamp_ceiling_b", LightType.Spot, new Vector3(-.2f, 2.55f, -1.8f), new Vector3(90, 0, 0), new Color(1f, .78f, .52f), 4f, 5f, 100, LightmapBakeType.Baked, LightShadows.Soft, L);
+            AddLight("desk_lamp", LightType.Spot, new Vector3(-.78f, 1.2f, .95f), new Vector3(70, 40, 0), new Color(1f, .72f, .45f), 2.5f, 2.2f, 70, LightmapBakeType.Mixed, LightShadows.Soft, L);
+            AddLight("monitor_glow", LightType.Point, new Vector3(.58f, 1.05f, .95f), Vector3.zero, new Color(.3f, .8f, 1f), .5f, 1.4f, 0, LightmapBakeType.Realtime, LightShadows.None, L);
+            AddLight("moon", LightType.Spot, new Vector3(5.5f, 2.6f, -1.2f), new Vector3(25, -90, 0), new Color(.55f, .65f, 1f), 6f, 10f, 50, LightmapBakeType.Baked, LightShadows.Soft, L);
+            AddLight("fill_room", LightType.Point, new Vector3(0, 2.4f, -2.2f), Vector3.zero, new Color(.6f, .7f, .95f), 1.2f, 7f, 0, LightmapBakeType.Baked, LightShadows.None, L);
+            AddLight("bench2_bar", LightType.Spot, new Vector3(2.35f, 1.62f, .82f), new Vector3(82, 0, 0), new Color(1f, .96f, .9f), 5f, 4f, 110, LightmapBakeType.Realtime, LightShadows.Soft, g2);
+
+            // ---- probes
+            var rp = new GameObject("ReflectionProbe_bench1").AddComponent<ReflectionProbe>();
+            rp.transform.SetParent(env, false); rp.transform.localPosition = new Vector3(0, 1.2f, .5f);
+            rp.size = new Vector3(3.5f, 2.6f, 2.2f); rp.boxProjection = true; rp.mode = ReflectionProbeMode.Baked; rp.resolution = 256; rp.intensity = 1f;
+            var rp2 = new GameObject("ReflectionProbe_room").AddComponent<ReflectionProbe>();
+            rp2.transform.SetParent(env, false); rp2.transform.localPosition = new Vector3(0, 1.5f, -1.4f);
+            rp2.size = new Vector3(8, 3, 5.5f); rp2.boxProjection = true; rp2.mode = ReflectionProbeMode.Baked; rp2.resolution = 128; rp2.importance = 0;
+            var lp = new GameObject("LightProbes").AddComponent<LightProbeGroup>(); lp.transform.SetParent(env, false);
+            var pts = new List<Vector3>();
+            for (float x = -1.6f; x <= 3.6f; x += .4f) for (float y = .5f; y <= 2.1f; y += .3f) for (float z = -1.2f; z <= 1.3f; z += .35f) pts.Add(new Vector3(x, y, z));
+            lp.probePositions = pts.ToArray();
+
+            // ---- environment: HDRI sky for ambient light and reflections
+            var sky = new Material(Shader.Find("Skybox/Panoramic"));
+            sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture>("Assets/Art/HDRI/phone_shop.hdr"));
+            sky.SetFloat("_Exposure", .6f);
+            AssetDatabase.CreateAsset(sky, "Assets/Resources/Materials/Sky.mat");
+            RenderSettings.skybox = sky;
+            RenderSettings.ambientMode = AmbientMode.Skybox; RenderSettings.ambientIntensity = .55f;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .7f;
+            RenderSettings.fog = false;
+
+            // ---- post-processing
+            var vol = new GameObject("PostFX").AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 1;
+            var prof = ScriptableObject.CreateInstance<VolumeProfile>();
+            AssetDatabase.CreateAsset(prof, "Assets/Settings/PostFX.asset");
+            var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
+            var bl = prof.Add<Bloom>(true); bl.threshold.Override(1.0f); bl.intensity.Override(.55f); bl.scatter.Override(.72f); bl.highQualityFiltering.Override(true);
+            var ca = prof.Add<ColorAdjustments>(true); ca.postExposure.Override(.35f); ca.contrast.Override(12f); ca.saturation.Override(8f);
+            var vg = prof.Add<Vignette>(true); vg.intensity.Override(.24f); vg.smoothness.Override(.45f);
+            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-4f);
+            foreach (var c in prof.components) AssetDatabase.AddObjectToAsset(c, prof);
+            vol.sharedProfile = prof;
+            EditorUtility.SetDirty(prof);
+
+            // ---- camera and app
+            var cam = new GameObject("Main Camera") { tag = "MainCamera" };
+            var camera = cam.AddComponent<Camera>(); camera.nearClipPlane = .02f; camera.farClipPlane = 40; camera.fieldOfView = 50;
+            cam.transform.position = new Vector3(-1.2f, 1.55f, -1.5f); cam.transform.LookAt(new Vector3(0, .9f, .9f));
+            var cd = cam.AddComponent<UniversalAdditionalCameraData>(); cd.renderPostProcessing = true; cd.antialiasing = AntialiasingMode.None;
+            cam.AddComponent<AudioListener>();
+            new GameObject("App").AddComponent<App>();
+
+            // ---- lighting settings for the bake
+            var ls = new LightingSettings { name = "LabLighting" };
+            ls.bakedGI = true; ls.realtimeGI = false; ls.mixedBakeMode = MixedLightingMode.IndirectOnly;
+            ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
+            ls.lightmapResolution = 14; ls.lightmapPadding = 2; ls.lightmapMaxSize = 1024;
+            ls.directSampleCount = 32; ls.indirectSampleCount = 256; ls.environmentSampleCount = 128; ls.maxBounces = 3;
+            ls.filteringMode = LightingSettings.FilterMode.Auto; ls.lightmapCompression = LightmapCompression.NormalQuality;
+            ls.directionalityMode = LightmapsMode.NonDirectional; ls.ao = true; ls.aoMaxDistance = .4f;
+            AssetDatabase.CreateAsset(ls, "Assets/Settings/LabLighting.lighting");
+            Lightmapping.lightingSettings = ls;
+
+            EditorSceneManager.SaveScene(scene, BuildTools.ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BuildTools.ScenePath, true) };
+            Debug.Log("SETUP scene built");
+        }
+
+        /// Bakes lightmaps, light probes and reflection probes for the lab scene.
+        public static void Bake()
+        {
+            EditorSceneManager.OpenScene(BuildTools.ScenePath);
+            Lightmapping.lightingSettings = AssetDatabase.LoadAssetAtPath<LightingSettings>("Assets/Settings/LabLighting.lighting");
+            bool ok = Lightmapping.Bake();
+            EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene());
+            Debug.Log("BAKE " + (ok ? "OK" : "FAILED"));
+            if (!ok) EditorApplication.Exit(1);
+        }
+    }
+}

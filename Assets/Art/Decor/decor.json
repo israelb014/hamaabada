@@ -1,0 +1,196 @@
+{
+ "D_desk_lamp_arm_01_0": {
+  "albedo": "Assets/Art/Decor/desk_lamp_arm_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/desk_lamp_arm_01/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/desk_lamp_arm_01/0_mask.png"
+ },
+ "D_desk_lamp_arm_01_1": {
+  "albedo": "Assets/Art/Decor/desk_lamp_arm_01/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/desk_lamp_arm_01/1_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/desk_lamp_arm_01/1_mask.png"
+ },
+ "D_screwdriver_0": {
+  "albedo": "Assets/Art/Decor/screwdriver/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/screwdriver/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/screwdriver/0_mask.png"
+ },
+ "D_screwdrivers_02_0": {
+  "albedo": "Assets/Art/Decor/screwdrivers_02/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/screwdrivers_02/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/screwdrivers_02/0_mask.png"
+ },
+ "D_pliers_0": {
+  "albedo": "Assets/Art/Decor/pliers/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/pliers/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/pliers/0_mask.png"
+ },
+ "D_flathead_screwdriver_0": {
+  "albedo": "Assets/Art/Decor/flathead_screwdriver/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/flathead_screwdriver/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/flathead_screwdriver/0_mask.png"
+ },
+ "D_metal_toolbox_0": {
+  "albedo": "Assets/Art/Decor/metal_toolbox/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_toolbox/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/metal_toolbox/0_mask.png"
+ },
+ "D_metal_tool_chest_0": {
+  "albedo": "Assets/Art/Decor/metal_tool_chest/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_tool_chest/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/metal_tool_chest/0_mask.png"
+ },
+ "D_steel_frame_shelves_01_0": {
+  "albedo": "Assets/Art/Decor/steel_frame_shelves_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/steel_frame_shelves_01/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/steel_frame_shelves_01/0_mask.png"
+ },
+ "D_potted_plant_02_0": {
+  "albedo": "Assets/Art/Decor/potted_plant_02/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/potted_plant_02/0_normal.jpg",
+  "alpha": true,
+  "mask": "Assets/Art/Decor/potted_plant_02/0_mask.png"
+ },
+ "D_potted_plant_02_1": {
+  "albedo": "Assets/Art/Decor/potted_plant_02/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/potted_plant_02/1_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/potted_plant_02/1_mask.png"
+ },
+ "D_potted_plant_04_0": {
+  "albedo": "Assets/Art/Decor/potted_plant_04/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/potted_plant_04/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/potted_plant_04/0_mask.png"
+ },
+ "D_wall_clock_0": {
+  "albedo": "Assets/Art/Decor/wall_clock/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/wall_clock/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/wall_clock/0_mask.png"
+ },
+ "D_wall_clock_1": {
+  "alpha": false,
+  "mask": "Assets/Art/Decor/wall_clock/1_mask.png"
+ },
+ "D_cardboard_box_01_0": {
+  "albedo": "Assets/Art/Decor/cardboard_box_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/cardboard_box_01/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/cardboard_box_01/0_mask.png"
+ },
+ "D_office_notepads_0": {
+  "albedo": "Assets/Art/Decor/office_notepads/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/office_notepads/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/office_notepads/0_mask.png"
+ },
+ "D_lubricant_spray_0": {
+  "albedo": "Assets/Art/Decor/lubricant_spray/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/lubricant_spray/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/lubricant_spray/0_mask.png"
+ },
+ "D_measuring_tape_01_0": {
+  "albedo": "Assets/Art/Decor/measuring_tape_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/measuring_tape_01/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/measuring_tape_01/0_mask.png"
+ },
+ "D_mounted_fluorescent_lights_0": {
+  "albedo": "Assets/Art/Decor/mounted_fluorescent_lights/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/mounted_fluorescent_lights/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/mounted_fluorescent_lights/0_mask.png"
+ },
+ "D_mounted_fluorescent_lights_1": {
+  "albedo": "Assets/Art/Decor/mounted_fluorescent_lights/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/mounted_fluorescent_lights/1_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/mounted_fluorescent_lights/1_mask.png"
+ },
+ "D_drawer_cabinet_0": {
+  "albedo": "Assets/Art/Decor/drawer_cabinet/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/drawer_cabinet/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/drawer_cabinet/0_mask.png"
+ },
+ "D_metal_stool_01_0": {
+  "albedo": "Assets/Art/Decor/metal_stool_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_stool_01/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/metal_stool_01/0_mask.png"
+ },
+ "D_multi_cleaner_bottle_0": {
+  "albedo": "Assets/Art/Decor/multi_cleaner_bottle/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/multi_cleaner_bottle/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/multi_cleaner_bottle/0_mask.png"
+ },
+ "D_industrial_wall_lamp_0": {
+  "albedo": "Assets/Art/Decor/industrial_wall_lamp/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/industrial_wall_lamp/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/industrial_wall_lamp/0_mask.png"
+ },
+ "D_industrial_wall_lamp_1": {
+  "albedo": "Assets/Art/Decor/industrial_wall_lamp/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/industrial_wall_lamp/1_normal.jpg",
+  "alpha": true,
+  "mask": "Assets/Art/Decor/industrial_wall_lamp/1_mask.png"
+ },
+ "D_hanging_industrial_lamp_0": {
+  "albedo": "Assets/Art/Decor/hanging_industrial_lamp/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_industrial_lamp/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/hanging_industrial_lamp/0_mask.png"
+ },
+ "D_hanging_industrial_lamp_1": {
+  "normal": "Assets/Art/Decor/hanging_industrial_lamp/1_normal.jpg",
+  "alpha": false
+ },
+ "D_plastic_crate_01_0": {
+  "albedo": "Assets/Art/Decor/plastic_crate_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/plastic_crate_01/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/plastic_crate_01/0_mask.png"
+ },
+ "D_standing_picture_frame_01_0": {
+  "albedo": "Assets/Art/Decor/standing_picture_frame_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/standing_picture_frame_01/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/standing_picture_frame_01/0_mask.png"
+ },
+ "D_standing_picture_frame_01_1": {
+  "albedo": "Assets/Art/Decor/standing_picture_frame_01/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/standing_picture_frame_01/1_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/standing_picture_frame_01/1_mask.png"
+ },
+ "D_standing_picture_frame_01_2": {
+  "albedo": "Assets/Art/Decor/standing_picture_frame_01/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/standing_picture_frame_01/2_normal.jpg",
+  "alpha": true,
+  "mask": "Assets/Art/Decor/standing_picture_frame_01/2_mask.png"
+ },
+ "D_wooden_bookshelf_worn_0": {
+  "albedo": "Assets/Art/Decor/wooden_bookshelf_worn/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/wooden_bookshelf_worn/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/wooden_bookshelf_worn/0_mask.png"
+ },
+ "D_tool_cart_0": {
+  "albedo": "Assets/Art/Decor/tool_cart/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/tool_cart/0_normal.jpg",
+  "alpha": false,
+  "mask": "Assets/Art/Decor/tool_cart/0_mask.png"
+ }
+}

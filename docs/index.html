@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>המעבדה – משחק תיקון מחשבים, קונסולות וטלפונים</title>
+<meta name="description" content="המעבדה: סימולטור מעבדת תיקונים ברמלה. מתקנים מחשבים, מחשבים ניידים, קונסולות וטלפונים. להורדה חינם ל-Windows, Linux ואנדרואיד.">
+<meta property="og:title" content="המעבדה">
+<meta property="og:description" content="סימולטור מעבדת תיקונים בעברית: מחשבים, ניידים, קונסולות וטלפונים.">
+<meta property="og:image" content="shots/hero.png">
+<link rel="icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root { --navy:#0d1624; --panel:#14213a; --panel2:#1b2b47; --teal:#33d1c1; --orange:#ff9f45; --text:#eaf2f8; --muted:#8ea3ba; --card:#f1efea; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Rubik, system-ui, sans-serif; background:var(--navy); color:var(--text); line-height:1.6; }
+  body::before { content:""; position:fixed; inset:0; background:radial-gradient(900px 500px at 75% 10%, rgba(51,209,193,.16), transparent 70%), radial-gradient(700px 400px at 10% 90%, rgba(255,159,69,.10), transparent 70%); pointer-events:none; }
+  main { position:relative; max-width:1120px; margin:0 auto; padding:32px 16px 64px; }
+  header { display:flex; align-items:center; gap:20px; flex-wrap:wrap; }
+  header img { width:96px; height:96px; border-radius:24px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+  h1 { font-size:clamp(48px, 9vw, 96px); font-weight:800; margin:0; letter-spacing:-1px; }
+  .tag { color:var(--teal); font-size:22px; font-weight:700; margin:0; }
+  .hero { margin:28px 0; border-radius:24px; overflow:hidden; box-shadow:0 20px 60px rgba(0,0,0,.5); border:1px solid #24395c; }
+  .hero img { width:100%; display:block; }
+  .downloads { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:16px; margin:24px 0 8px; }
+  .dl { display:flex; align-items:center; gap:16px; padding:20px 22px; border-radius:20px; background:var(--card); color:#18212f; text-decoration:none; font-weight:700; font-size:24px; transition:transform .15s, box-shadow .15s; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+  .dl:hover { transform:translateY(-3px); box-shadow:0 14px 30px rgba(0,0,0,.45); }
+  .dl svg { width:44px; height:44px; flex:none; }
+  .dl small { display:block; font-size:15px; font-weight:500; color:#5b6b80; }
+  .dl.android { background:var(--teal); }
+  .note { color:var(--muted); font-size:15px; margin:4px 0 32px; }
+  h2 { font-size:34px; margin:48px 0 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); gap:16px; }
+  .shot { border-radius:16px; overflow:hidden; border:1px solid #24395c; background:var(--panel); }
+  .shot img { width:100%; display:block; }
+  .shot p { margin:0; padding:10px 14px; color:var(--muted); font-size:15px; }
+  .features { display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; }
+  .f { background:var(--panel); border:1px solid #24395c; border-radius:18px; padding:18px; }
+  .f b { color:var(--teal); font-size:20px; display:block; margin-bottom:4px; }
+  footer { margin-top:48px; color:var(--muted); font-size:14px; }
+  a { color:var(--teal); }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="icon.png" alt="">
+    <div>
+      <h1>המעבדה</h1>
+      <p class="tag">מעבדת תיקונים ברמלה: מחשבים, ניידים, קונסולות וטלפונים</p>
+    </div>
+  </header>
+
+  <div class="hero"><img src="shots/hero.png" alt="מחשב פתוח על שולחן העבודה במעבדה"></div>
+
+  <div class="downloads">
+    <a class="dl" href="https://github.com/israelb014/hamaabada/releases/latest/download/hamaabada-windows.zip">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 5.5 10.5 4.5v7H3zM11.5 4.4 21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.4z"/></svg>
+      <span>הורדה ל-Windows<small>קובץ ZIP · 64 ביט</small></span>
+    </a>
+    <a class="dl" href="https://github.com/israelb014/hamaabada/releases/latest/download/hamaabada-linux.tar.gz">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c-2.2 0-3.5 2-3.5 4.6 0 1.4-.6 2.6-1.6 4C5.6 12.4 4 14.6 4 17c0 .9.3 1.6.8 2.1L4 21h4.5l.8-1.2c.8.3 1.7.4 2.7.4s1.9-.1 2.7-.4l.8 1.2H20l-.8-1.9c.5-.5.8-1.2.8-2.1 0-2.4-1.6-4.6-2.9-6.4-1-1.4-1.6-2.6-1.6-4C15.5 4 14.2 2 12 2zm-1.6 4.5a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8zm3.2 0a.9.9 0 1 1 0 1.8.9.9 0 0 1 0-1.8z"/></svg>
+      <span>הורדה ל-Linux<small>קובץ tar.gz · 64 ביט</small></span>
+    </a>
+    <a class="dl android" href="https://github.com/israelb014/hamaabada/releases/latest/download/hamaabada-android.apk">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 9h10a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1h-1v2.5a1.5 1.5 0 0 1-3 0V18h-2v2.5a1.5 1.5 0 0 1-3 0V18H7a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zm-3 .5a1.5 1.5 0 0 1 3 0v5a1.5 1.5 0 0 1-3 0zm13 0a1.5 1.5 0 0 1 3 0v5a1.5 1.5 0 0 1-3 0zM7.5 8a4.5 4.5 0 0 1 9 0zm2-1.5a.6.6 0 1 0 0-1.2.6.6 0 0 0 0 1.2zm5 0a.6.6 0 1 0 0-1.2.6.6 0 0 0 0 1.2z"/></svg>
+      <span>הורדה לאנדרואיד<small>קובץ APK · אנדרואיד 10 ומעלה</small></span>
+    </a>
+  </div>
+  <p class="note">הקישורים מובילים תמיד לגרסה האחרונה. המשחק בודק עדכונים בעצמו בכל הפעלה. ב-Windows: לחלץ את ה-ZIP ולהריץ Hamaabada.exe. ב-Linux: לחלץ ולהריץ Hamaabada.x86_64. באנדרואיד: לאשר התקנה ממקור לא ידוע.</p>
+
+  <h2>מה עושים במעבדה</h2>
+  <div class="features">
+    <div class="f"><b>הזמנות בטלפון</b>לקוחות מרמלה, לוד, רחובות ומודיעין שולחים הודעות. חלק ברורות, וחלק דורשות אבחון.</div>
+    <div class="f"><b>מחשבים לעומק</b>פותחים את המארז, מוציאים ומתקינים כל רכיב, מנקים אבק, מורחים משחה תרמית ומחברים כבלים.</div>
+    <div class="f"><b>אבחון אמיתי</b>כרטיס POST, מולטימטר, מצלמה תרמית, מבחן עומס עם טבעות טמפרטורה, סריקת וירוסים ומבחן ביצועים.</div>
+    <div class="f"><b>ניידים, קונסולות וטלפונים</b>ברגים, סוללות, שקעי HDMI, סטיקים של בקרים, מסכים וזכוכית אחורית. בטלפון: קודם מנתקים את הסוללה!</div>
+    <div class="f"><b>קריירה ושדרוגים</b>רמות, כסף ודירוג לקוחות. שולחן שני, מדחס אוויר, תחנת הלחמה ועוד.</div>
+    <div class="f"><b>הרכבה חופשית</b>כסף בלתי מוגבל: בונים כל מחשב שרוצים ומריצים מבחן ביצועים.</div>
+  </div>
+
+  <h2>צילומי מסך מהמשחק</h2>
+  <div class="grid" id="shots">
+    <div class="shot"><img src="shots/menu.png" alt="תפריט ראשי"><p>תפריט ראשי</p></div>
+    <div class="shot"><img src="shots/bench.png" alt="מחשב פתוח"><p>עבודה על מחשב נייח</p></div>
+    <div class="shot"><img src="shots/shop.png" alt="חנות חלקים"><p>חנות החלקים</p></div>
+    <div class="shot"><img src="shots/phone.png" alt="הזמנות בטלפון"><p>הזמנות מלקוחות</p></div>
+    <div class="shot"><img src="shots/diag.png" alt="מסך בדיקות"><p>מסך הבדיקות</p></div>
+    <div class="shot"><img src="shots/phone_repair.png" alt="תיקון טלפון"><p>החלפת מסך בטלפון</p></div>
+  </div>
+
+  <footer>
+    כל שמות המותגים במשחק הם פרודיה ואינם קשורים לחברות אמיתיות.
+    מודלים וטקסטורות: Poly Haven ו-ambientCG (CC0). צלילים: Kenney (CC0). מוזיקה: OpenGameArt (CC0). גופנים: Rubik ו-Heebo (OFL).
+    · <a href="https://github.com/israelb014/hamaabada">קוד המקור</a>
+  </footer>
+</main>
+</body>
+</html>
