@@ -556,7 +556,17 @@ namespace Hamaabada
                         pts.Add(c.id == "cpu8" ? new Vector3(pb.x, pb.y + .02f, g.z + .012f) : g + new Vector3(0, 0, .012f));
                         pts.Add(pb + outB * .03f);
                     }
-                    else { pts.Add(a + (outA + Vector3.down * .3f).normalized * Mathf.Min(.04f, len * .3f)); pts.Add(pb + outB * Mathf.Min(.035f, len * .3f) + Vector3.down * Mathf.Min(.02f, len * .15f)); }
+                    else if (len > .09f)
+                    {
+                        // tidy run: back to the motherboard tray, along it, and forward to the connector
+                        float zt = grommet ? transform.InverseTransformPoint(grommet.position).z - .004f : LocalBounds.max.z - .03f;
+                        float za = Mathf.Lerp(a.z, zt, .92f), zb = Mathf.Lerp(pb.z, zt, .85f);
+                        pts.Add(new Vector3(a.x, a.y, Mathf.Lerp(a.z, za, .6f)) + outA * .01f);
+                        pts.Add(new Vector3(Mathf.Lerp(a.x, pb.x, .15f), Mathf.Lerp(a.y, pb.y, .15f), za));
+                        pts.Add(new Vector3(Mathf.Lerp(a.x, pb.x, .85f), Mathf.Lerp(a.y, pb.y, .85f), zb));
+                        pts.Add(pb + outB * Mathf.Min(.03f, len * .3f));
+                    }
+                    else { pts.Add(a + (outA + Vector3.down * .3f).normalized * Mathf.Min(.03f, len * .3f)); pts.Add(pb + outB * Mathf.Min(.02f, len * .3f)); }
                 }
                 else pts.Add((a + pb) / 2 + outB * Mathf.Min(.004f, len * .3f));
                 pts.Add(pb);

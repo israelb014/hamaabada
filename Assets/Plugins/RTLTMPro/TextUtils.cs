@@ -157,33 +157,18 @@ namespace RTLTMPro
         ///     Checks if the input string starts with supported RTL character or not.
         /// </summary>
         /// <returns><see langword="true" /> if input is RTL. otherwise <see langword="false" /></returns>
+        /// True when the text holds any right-to-left letter (outside rich-text tags). The original looked only at the first
+        /// letter, so a Hebrew sentence that opened with a brand name or "POST 00:" was left unfixed and drawn backwards.
         public static bool IsRTLInput(string input)
         {
             bool insideTag = false;
             foreach (char character in input)
             {
-                switch (character)
-                {
-                    case '<':
-                        insideTag = true;
-                        continue;
-
-                    case '>':
-                        insideTag = false;
-                        continue;
-                }
-
-                if (insideTag)
-                {
-                    continue;
-                }
-
-                if (char.IsLetter(character))
-                {
-                    return IsRTLCharacter(character);
-                }
+                if (character == '<') { insideTag = true; continue; }
+                if (character == '>') { insideTag = false; continue; }
+                if (insideTag) continue;
+                if (char.IsLetter(character) && IsRTLCharacter(character)) return true;
             }
-
             return false;
         }
     }

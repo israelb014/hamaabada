@@ -72,6 +72,17 @@ namespace Hamaabada
             if (fx.Contains("noshadow")) foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include)) l.shadows = LightShadows.None;
             if (fx.Contains("nolights")) foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include)) l.enabled = false;
             if (fx.Contains("freeze") && CameraRig.I) CameraRig.I.frozen = true;
+            var urp = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
+            if (cam && (fx.Contains("taa") || fx.Contains("smaa") || fx.Contains("fxaa") || fx.Contains("nomsaa")))
+            {
+                var data = cam.GetUniversalAdditionalCameraData();
+                if (urp && !fx.Contains("fxaa")) urp.msaaSampleCount = 1;
+                data.antialiasing = fx.Contains("taa") ? AntialiasingMode.TemporalAntiAliasing : fx.Contains("smaa") ? AntialiasingMode.SubpixelMorphologicalAntiAliasing : fx.Contains("fxaa") ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None;
+                data.antialiasingQuality = AntialiasingQuality.High;
+            }
+            if (fx.Contains("nobloom")) foreach (var v in UnityEngine.Object.FindObjectsByType<UnityEngine.Rendering.Volume>(FindObjectsInactive.Include)) if (v.sharedProfile && v.sharedProfile.TryGet<Bloom>(out var bl)) bl.active = false;
+            if (fx.Contains("noprobe")) foreach (var rp in UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include)) rp.enabled = false;
+            if (fx.Contains("scale") && urp) urp.renderScale = 1.5f;
             foreach (var v in UnityEngine.Object.FindObjectsByType<DeviceView>(FindObjectsInactive.Include))
             {
                 if (fx.Contains("nodemo")) v.gameObject.SetActive(false);

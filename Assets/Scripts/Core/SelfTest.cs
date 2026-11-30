@@ -468,7 +468,7 @@ namespace Hamaabada
             App.I.ReturnJob(); yield return Wait(.5f); yield return Shot("44_free_device_picker"); UIRoot.I.CloseAll();
             foreach (var id in new[] { "laptop", "pb5", "xs", "pad", "galaxi", "aphone" }) { App.I.FreeDevice(id, false); UIRoot.I.CloseAll(); yield return Wait(1.2f); yield return Shot("45_free_" + id); }
             // ---- update dialog
-            UIRoot.I.Confirm("יש גרסה חדשה. לעדכן?", $"גרסה 9.9.9 זמינה (מותקנת {Application.version}).", "עדכן", null, "לא עכשיו"); yield return Wait(.5f); yield return Shot("46_update_dialog"); UIRoot.I.CloseAll();
+            UIRoot.I.Confirm("יש גרסה חדשה. לעדכן?", $"גרסה 9.9.9 זמינה להורדה. אצלך מותקנת גרסה {Application.version}", "עדכן", null, "לא עכשיו"); yield return Wait(.5f); yield return Shot("46_update_dialog"); UIRoot.I.CloseAll();
             App.I.ToMenu(); yield return Wait(1.5f); yield return Shot("47_menu_again");
             Log($"AUDIT haptic calls {Haptics.Count}, sounds played {Sound.played.Distinct().Count()} distinct: {string.Join(",", Sound.played.Distinct().OrderBy(x => x))}");
             Career.Delete(slot);
@@ -545,7 +545,7 @@ namespace Hamaabada
             foreach (var k in Jobs.kinds) all.AddRange(k.texts);
             all.AddRange(new[] { "broken:x", "dust", "paste:x", "noos", "virus", "bios", "drivers", "clone", "ram:32", "storage:1500", "fast", "gpu:70", "cpu:70", "psu", "cable:x", "seat:x", "dual", "fans:3", "rgb:4", "temp:75", "bench:9000", "oc:10", "build" }.Select(Rules.FaultName));
             all.AddRange(new[] { "00", "C0", "C1", "C8", "CF", "d3", "b2", "b0", "A2", "E5", "PS", "A0" }.Select(c => $"POST {c}: {Jobs.PostMeaning(c)}"));
-            all.AddRange(new[] { "ספק כוח: 12.1V / 5.0V / 3.3V. תקין", "פוטנציומטר: 1.2kΩ במנוחה במקום 5kΩ. סחיפה!", "תשלום: ₪1,250 · עוד 2 ימים", "RTZ 4070 / RX 7800 ומעלה", "32GB · DDR5 6000 · RGB", "SSD 2.5\" · 500GB", "מעבד: 67° · כרטיס מסך: 71°", "(סוגריים) [מרובעים] 50% +10%", "גרסה 1.1.0 זמינה (מותקנת 1.0.0).", "Ctrl+Z מבטל פעולה · Esc חוזר" });
+            all.AddRange(new[] { "ספק כוח: כל המתחים תקינים (12V, 5V, 3.3V)", "פוטנציומטר: 1.2 קילו-אוהם במנוחה במקום 5. יש סחיפה!", "תשלום: ₪1,250 · עוד 2 ימים", "RTZ 4070 / RX 7800 ומעלה", "32GB · DDR5 6000 · RGB", "SSD 2.5\" · 500GB", "עבר בהצלחה · מעבד עד 67 מעלות, כרטיס מסך עד 71 מעלות", "סוללה: מתח תקין, קיבולת 96%", "אבק: 45%", "הספק דורש 650W ומעלה", "כבל מאוורר המעבד (CPU_FAN)", "במקום. עכשיו להבריג (6 ברגים)", "העגלה ריקה · בקופה ₪2,270", "3 פריטים · ₪1,250 · אקספרס +₪190", "יום 12 · רמה 4", "X770 לא מתאים: המעבד בתושבת AM5 ולוח האם בתושבת LGA1700", "(סוגריים) [מרובעים] 50% +10%", "גרסה 1.1.0 זמינה להורדה. אצלך מותקנת גרסה 1.0.0", "Ctrl+Z מבטל פעולה · Esc חוזר" });
             all = all.Where(s => !string.IsNullOrEmpty(s)).Distinct().ToList();
             Log($"STRINGS {all.Count} distinct strings");
             UIRoot.I.menu.gameObject.SetActive(false);

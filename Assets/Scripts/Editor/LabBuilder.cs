@@ -60,6 +60,25 @@ namespace Hamaabada.EditorTools
             return g;
         }
 
+        /// A flat picture on the back wall (the quad faces the room).
+        static void Poster(string tex, Vector3 pos, float w, float h)
+        {
+            var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
+            q.name = tex; q.transform.SetParent(env, false); q.transform.localPosition = pos; q.transform.localScale = new Vector3(w, h, 1);
+            q.GetComponent<MeshRenderer>().sharedMaterial = M("M_" + tex);
+            q.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            var f = Cube(tex + "_frame", pos + new Vector3(0, 0, .004f), new Vector3(w + .04f, h + .04f, .008f), "M_AluDark");
+        }
+
+        /// Product boxes show their label once per face instead of the metre-scaled wall mapping.
+        static void Retile(GameObject g, Vector3 size)
+        {
+            var mf = g.GetComponent<MeshFilter>(); var mesh = mf.sharedMesh;
+            var v = mesh.vertices; var n = mesh.normals; var uv = new Vector2[v.Length];
+            for (int i = 0; i < v.Length; i++) { var a = n[i]; var p = v[i]; uv[i] = Mathf.Abs(a.x) > .5f ? new Vector2(p.z + .5f, p.y + .5f) : Mathf.Abs(a.y) > .5f ? new Vector2(p.x + .5f, p.z + .5f) : new Vector2(a.z < 0 ? p.x + .5f : .5f - p.x, p.y + .5f); }
+            mesh.uv = uv; EditorUtility.SetDirty(mesh);
+        }
+
         static Light AddLight(string name, LightType type, Vector3 pos, Vector3 euler, Color c, float intensity, float range, float angle = 60, LightmapBakeType bake = LightmapBakeType.Mixed, LightShadows shadows = LightShadows.Soft, Transform parent = null)
         {
             var g = new GameObject(name); g.transform.SetParent(parent ? parent : env, false);
@@ -128,6 +147,23 @@ namespace Hamaabada.EditorTools
                                     Place("plastic_crate_01", new Vector3(-1.0f, 0, 1.0f), 15);
             Place("industrial_wall_lamp", new Vector3(-4.0f, 2.0f, -1.0f), 90);
             Place("drawer_cabinet", new Vector3(-3.6f, 0, .9f), 0);
+
+            // ---- things that make the lab look used: posters, a price board, boxes of stock, a rug
+            Poster("poster_prices", new Vector3(-2.35f, 1.75f, 1.342f), .9f, 1.0f);
+            Poster("poster_safety", new Vector3(-1.45f, 2.25f, 1.342f), .62f, .52f);
+            Poster("poster_gpu", new Vector3(3.2f, 1.9f, 1.342f), .9f, .8f);
+            Cube("rug", new Vector3(0, .006f, -.6f), new Vector3(2.6f, .012f, 1.5f), "M_Rug");
+            Cube("whiteboard", new Vector3(-4.0f, 1.6f, -2.2f), new Vector3(.02f, 1.0f, 1.5f), "M_Whiteboard");
+            Cube("whiteboard_frame", new Vector3(-4.005f, 1.6f, -2.2f), new Vector3(.02f, 1.06f, 1.56f), "M_AluDark");
+            (string m, Vector3 p, Vector3 s, float r)[] boxes =
+            {
+                ("box_gpu", new Vector3(1.32f, .93f, .78f), new Vector3(.34f, .2f, .12f), 8), ("box_psu", new Vector3(1.36f, .9f, .98f), new Vector3(.2f, .14f, .26f), -12),
+                ("box_cpu", new Vector3(1.3f, .52f, .7f), new Vector3(.12f, .12f, .12f), 20), ("box_amb", new Vector3(1.42f, .52f, .86f), new Vector3(.12f, .12f, .12f), -6),
+                ("box_ram", new Vector3(1.3f, .5f, 1.0f), new Vector3(.2f, .08f, .1f), 30), ("box_ssd", new Vector3(-1.55f, 1.0f, 1.05f), new Vector3(.14f, .1f, .1f), 15),
+                ("box_gpu", new Vector3(-3.55f, 1.08f, .95f), new Vector3(.34f, .2f, .12f), -5), ("box_ram", new Vector3(-3.6f, 1.02f, .78f), new Vector3(.2f, .08f, .1f), 40),
+            };
+            int bi = 0;
+            foreach (var (m, p, sz, r) in boxes) { var bx = Cube("stockbox" + bi++, p, sz, "M_" + m); bx.transform.localRotation = Quaternion.Euler(0, r, 0); Retile(bx, sz); }
 
             // ---- upgrade groups (switched on by Lab.cs)
             var u = Group("Upgrades");

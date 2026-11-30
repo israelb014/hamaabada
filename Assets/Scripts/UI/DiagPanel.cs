@@ -282,7 +282,7 @@ namespace Hamaabada
                 if (D.ocCpu + D.ocGpu > 0 && (c > 92 || g > 92) && t > 5) { Shutdown(lab, "קריסה! האוברקלוקינג לא יציב בטמפרטורה הזו"); yield break; }
                 yield return null;
             }
-            lab.text = $"עבר בהצלחה · מקסימום: {Mathf.RoundToInt(c)}°" + (gpuT ? $" / {Mathf.RoundToInt(g)}°" : "");
+            lab.text = gpuT ? $"עבר בהצלחה · מעבד עד {Mathf.RoundToInt(c)} מעלות, כרטיס מסך עד {Mathf.RoundToInt(g)} מעלות" : $"עבר בהצלחה · עד {Mathf.RoundToInt(c)} מעלות";
             lab.color = Theme.GreenDark; Sound.Play("coin");
             W.stressT = -1; W.View.Load = .15f; running = null;
         }

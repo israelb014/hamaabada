@@ -50,7 +50,7 @@ namespace Hamaabada
             BootSeconds = Time.realtimeSinceStartup;
             Debug.Log($"BOOT menu ready after {BootSeconds:0.00}s");
             if (!TestRun || System.Environment.GetCommandLineArgs().Contains("-updatecheck"))
-                StartCoroutine(Updater.Check(v => UIR.Confirm("יש גרסה חדשה. לעדכן?", $"גרסה {v.TrimStart('v')} זמינה (מותקנת {Application.version}).", "עדכן", () => StartCoroutine(DoUpdate()), "לא עכשיו", () => { Settings.skipVersion = v; SaveSettings(); })));
+                StartCoroutine(Updater.Check(v => UIR.Confirm("יש גרסה חדשה. לעדכן?", $"גרסה {v.TrimStart('v')} זמינה להורדה. אצלך מותקנת גרסה {Application.version}", "עדכן", () => StartCoroutine(DoUpdate()), "לא עכשיו", () => { Settings.skipVersion = v; SaveSettings(); })));
             gameObject.AddComponent<SelfTest>();
         }
 

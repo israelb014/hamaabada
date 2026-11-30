@@ -453,14 +453,14 @@ namespace Hamaabada
             string msg;
             switch (t)
             {
-                case "psu": case "console_psu": msg = part.broken ? "ספק כוח: 0.0V בפסי 12V. תקול!" : "ספק כוח: 12.1V / 5.0V / 3.3V. תקין"; break;
-                case "laptop_battery": case "phone_battery": case "pad_battery": msg = part.broken ? "סוללה: 2.9V, קיבולת 31%. תקולה" : "סוללה: 3.9V, קיבולת 96%. תקינה"; break;
+                case "psu": case "console_psu": msg = part.broken ? "ספק כוח: אין מתח בקו 12V. תקול!" : "ספק כוח: כל המתחים תקינים (12V, 5V, 3.3V)"; break;
+                case "laptop_battery": case "phone_battery": case "pad_battery": msg = part.broken ? "סוללה: מתח נמוך, קיבולת 31%. תקולה" : "סוללה: מתח תקין, קיבולת 96%"; break;
                 case "fan": case "console_fan": case "laptop_fan": msg = part.broken ? "מנוע המאוורר: אין רציפות. תקול" : "מנוע המאוורר: תקין"; break;
                 case "cooler": msg = part.broken ? "מאוורר הקירור: אין רציפות. תקול" : "מאוורר הקירור: תקין"; break;
                 case "hdmi_port": case "phone_port": case "laptop_dc": msg = part.broken ? "השקע: אין רציפות בפינים. תקול" : "השקע: רציפות תקינה"; break;
-                case "stick_module": msg = part.broken ? "פוטנציומטר: 1.2kΩ במנוחה במקום 5kΩ. סחיפה!" : "פוטנציומטר: 5.0kΩ במנוחה. תקין"; break;
+                case "stick_module": msg = part.broken ? "פוטנציומטר: 1.2 קילו-אוהם במנוחה במקום 5. יש סחיפה!" : "פוטנציומטר: 5 קילו-אוהם במנוחה. תקין"; break;
                 case "laptop_keyboard": msg = part.broken ? "פס המקלדת: קצר בקווים 3-7. תקולה" : "פס המקלדת: תקין"; break;
-                case "phone_speaker": case "phone_vib": msg = part.broken ? "הסליל: נתק (אין התנגדות). תקול" : "הסליל: 8Ω. תקין"; break;
+                case "phone_speaker": case "phone_vib": msg = part.broken ? "הסליל: נתק, אין התנגדות. תקול" : "הסליל: 8 אוהם. תקין"; break;
                 case "mb": msg = part.broken ? "לוח האם: קצר בין 12V לאדמה ליד המייצבים. תקול" : "לוח האם: אין קצרים במתחים הראשיים"; break;
                 default: msg = "את הרכיב הזה בודקים במסך הבדיקות או בכרטיס POST"; break;
             }

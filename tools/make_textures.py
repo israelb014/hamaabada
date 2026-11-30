@@ -443,6 +443,47 @@ def polish():
         col = Image.new("RGBA", (30, 30), tint + (255,)); out.paste(col, (3, 3), al)
         out.resize((32, 32), Image.LANCZOS).save(os.path.join(cd, name + ".png"))
 
+def lived_in():
+    """Posters, a price board and product boxes that make the lab look used. Parody brands only."""
+    def poster(name, size, bg, draw):
+        img = Image.new("RGB", size, bg); d = ImageDraw.Draw(img); draw(d, size); img.save(os.path.join(GEN, name + ".png"))
+    def prices(d, sz):
+        w, h = sz
+        d.rectangle([0, 0, w, 150], fill=(22, 133, 124)); d.text((w - 40, 30), heb("מחירון המעבדה"), font=font(84), fill=(255, 255, 255), anchor="ra")
+        rows = [("ניקוי אבק ומשחה תרמית", "180"), ("התקנת מערכת הפעלה", "100"), ("הסרת וירוסים", "120"), ("החלפת מסך לטלפון", "220"), ("החלפת סוללה", "160"), ("תיקון שקע טעינה", "150"), ("אבחון תקלה", "חינם")]
+        y = 190
+        for name, pr in rows:
+            d.text((w - 50, y), heb(name), font=font(50, False), fill=(24, 33, 47), anchor="ra")
+            d.text((50, y), ("₪" + pr) if pr.isdigit() else heb(pr), font=font(54), fill=(22, 133, 124))
+            d.line([(50, y + 76), (w - 50, y + 76)], fill=(210, 206, 198), width=3); y += 96
+        d.text((w / 2, h - 70), heb("המחירים לעבודה בלבד, בלי חלקים"), font=font(34, False), fill=(94, 107, 124), anchor="ma")
+    poster("poster_prices", (900, 1000), (243, 241, 236), prices)
+    def gpu(d, sz):
+        w, h = sz
+        for i in range(h): d.line([(0, i), (w, i)], fill=(12 + i // 40, 18 + i // 30, 30 + i // 14))
+        d.text((w / 2, 60), "NVIDRA", font=font(120), fill=(120, 220, 110), anchor="ma")
+        d.text((w / 2, 200), "GeFarce RTZ 4090", font=font(64), fill=(235, 235, 235), anchor="ma")
+        d.rounded_rectangle([110, 330, w - 110, 620], 30, fill=(40, 44, 52), outline=(90, 96, 108), width=6)
+        for k in range(3): d.ellipse([150 + k * 210, 370, 150 + k * 210 + 190, 560], fill=(18, 20, 24), outline=(120, 220, 110), width=8)
+        d.text((w / 2, 680), heb("עכשיו במלאי"), font=font(70), fill=(255, 159, 69), anchor="ma")
+    poster("poster_gpu", (900, 800), (12, 18, 30), gpu)
+    def safety(d, sz):
+        w, h = sz
+        d.rectangle([0, 0, w, h], outline=(255, 159, 69), width=22)
+        d.text((w / 2, 60), heb("לפני שנוגעים"), font=font(96), fill=(24, 33, 47), anchor="ma")
+        for i, t in enumerate(["מכבים ומנתקים מהחשמל", "מנתקים את הסוללה", "ברגים למגש, לא לכיס", "משחה: טיפה, לא יותר"]):
+            d.ellipse([w - 130, 230 + i * 120, w - 70, 290 + i * 120], fill=(22, 133, 124)); d.text((w - 100, 240 + i * 120), str(i + 1), font=font(40), fill=(255, 255, 255), anchor="ma")
+            d.text((w - 160, 232 + i * 120), heb(t), font=font(52, False), fill=(24, 33, 47), anchor="ra")
+    poster("poster_safety", (900, 760), (250, 248, 240), safety)
+    boxes = [("box_gpu", (16, 20, 26), "NVIDRA", "RTZ 4070", (120, 220, 110)), ("box_cpu", (20, 70, 160), "intol", "KORE i5", (255, 255, 255)), ("box_ram", (30, 30, 34), "CORSIAR", "DDR5 32GB", (255, 190, 60)),
+             ("box_ssd", (235, 235, 238), "SUMSANG", "990 PRO 1TB", (30, 30, 34)), ("box_amb", (200, 50, 40), "AMB", "RAIZEN 7", (255, 255, 255)), ("box_psu", (250, 200, 40), "SEASONIX", "750W GOLD", (30, 30, 34))]
+    for name, bg, a, b, fg in boxes:
+        img = Image.new("RGB", (512, 512), bg); d = ImageDraw.Draw(img)
+        d.rectangle([0, 380, 512, 512], fill=tuple(max(0, c - 22) for c in bg))
+        d.text((256, 120), a, font=font(84), fill=fg, anchor="ma"); d.text((256, 250), b, font=font(52, False), fill=fg, anchor="ma")
+        d.rectangle([40, 420, 200, 470], fill=fg); d.text((300, 420), "||| || ||| |", font=font(40), fill=fg)
+        img.save(os.path.join(GEN, name + ".png"))
+
 def decor():
     """Poly Haven ARM maps (AO, roughness, metal) -> Unity mask maps (metal, AO, -, smoothness); downsized to 1024."""
     import json
@@ -461,5 +502,5 @@ def decor():
     json.dump(idx, open(jp, "w"), indent=1)
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["downloaded", "pcbs", "labels", "misc", "ui_sprites", "icons", "extra"]
+    which = sys.argv[1:] or ["downloaded", "pcbs", "labels", "misc", "ui_sprites", "icons", "extra", "polish", "lived_in"]
     for w in which: globals()[w](); print("done", w, flush=True)
