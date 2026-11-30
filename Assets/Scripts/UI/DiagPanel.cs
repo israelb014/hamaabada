@@ -142,6 +142,7 @@ namespace Hamaabada
             if (!W.View || !W.View.Powered) return false;
             if (running != null) { App.I.StopCoroutine(running); running = null; W.stressT = -1; }
             UI.Clear(view);
+            winTitle.text = app switch { "info" => "מידע מערכת", "os" => "התקנת מערכת הפעלה", "virus" => "סריקת וירוסים", "stress" => "מבחן עומס", "bench" => "מבחן ביצועים", "oc" => "אוברקלוקינג", "battery" => "בריאות סוללה", "keyboard" => "בדיקת מקלדת", "sticks" => "בדיקת סטיקים", "charging" => "בדיקת טעינה", "camera" => "בדיקת מצלמה", "screen" => "בדיקת מסך", _ => "" };
             switch (app)
             {
                 case "info": SysInfo(); return true;

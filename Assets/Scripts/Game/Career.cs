@@ -203,6 +203,9 @@ namespace Hamaabada
             j.chat.Add(new ChatLine { text = o.stars >= 4 ? $"קיבלתי, עובד מצוין! העברתי {UI.Money(o.pay)}. תודה רבה!" : o.stars >= 2 ? $"קיבלתי... העברתי {UI.Money(o.pay)}." : $"זה לא בסדר. העברתי רק {UI.Money(o.pay)}." });
             for (int i = 0; i < S.bench.Length; i++) if (S.bench[i] == d.uid) S.bench[i] = null;
             S.devices.Remove(d);
+            // the customer's dead parts go to recycling so they do not clog the shelves; working leftovers stay as used stock
+            int scrap = S.inventory.RemoveAll(p => p.job == j.id && p.broken);
+            if (scrap > 0) { Earn(scrap * 5); o.notes.Add(scrap == 1 ? "החלק התקול נמכר לגרוטאות ב-₪5" : $"{scrap} חלקים תקולים נמכרו לגרוטאות ב-{UI.Money(scrap * 5)}"); j.result = string.Join("\n", o.notes); }
             foreach (var p in S.inventory.Where(p => p.job == j.id)) { p.job = null; p.used = true; }
             // statistics
             S.AddStat("jobs_" + j.cat); S.AddStat("kind_" + j.kind);

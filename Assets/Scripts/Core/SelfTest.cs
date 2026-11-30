@@ -30,7 +30,8 @@ namespace Hamaabada
                 if (type is LogType.Exception or LogType.Error or LogType.Assert) errors.Add(type + ": " + msg + (type == LogType.Exception ? " @ " + stack.Split('\n').FirstOrDefault() : ""));
                 else if (type == LogType.Warning && (msg.Contains("was not found in the") || msg.Contains("Unicode value"))) errors.Add("GLYPH: " + msg);
             };
-            if (Has("-audit")) StartCoroutine(Run(Audit()));
+            if (Has("-kinds")) StartCoroutine(Run(KindsRun()));
+            else if (Has("-audit")) StartCoroutine(Run(Audit()));
             else if (Has("-bot")) StartCoroutine(Run(BotRun()));
             else if (Has("-flicker")) StartCoroutine(Run(FlickerTest()));
             else if (Has("-perf")) StartCoroutine(Run(Perf()));
@@ -116,7 +117,7 @@ namespace Hamaabada
                 foreach (var f in j.faults)
                 {
                     var p = f.Split(':');
-                    if (p[0] == s.type && p.Length > 1) needPerf = int.Parse(p[1]);
+                    if (p[0] == s.type && p[0] is "gpu" or "cpu" && p.Length > 1) needPerf = int.Parse(p[1]);
                     if (p[0] == "psu" && s.type == "psu") needPsu = Rules.Watts(d);
                     if (p[0] == "ram" && s.type is "ram" or "laptop_ram") needGb = Mathf.Max(8, (int.Parse(p[1]) - Rules.RamGb(d) + 1) / Mathf.Max(1, d.D.slots.Count(x => x.type == s.type && d.Part(x.id) == null)));
                     if (p[0] == "storage" && Rules.IsStorage(s.type)) needGb = int.Parse(p[1]) - Rules.StorageGb(d);
@@ -230,7 +231,9 @@ namespace Hamaabada
                 same = key == last ? same + 1 : 0; last = key;
                 if (same > 6) { stuck++; Log($"BOT STUCK on {key}: {a.text} (job {W.JobNow?.kind}, device {W.Dev.def}) last toast: {UIRoot.I.LastToast}"); done(false); yield break; }
                 bool ok = false;
+                UIRoot.I.LastToast = null;
                 yield return Do(a, r => ok = r);
+                if (verbose) Log($"STEP {key} ok {ok} toast {UIRoot.I.LastToast}");
                 steps++; stepCount[a.kind.ToString()] = stepCount.TryGetValue(a.kind.ToString(), out var n) ? n + 1 : 1;
                 if (!ok && a.kind != StepKind.Info) { same += 2; }
             }
@@ -275,6 +278,8 @@ namespace Hamaabada
                     if (up != null) { C.BuyUpgrade(up); App.I.Lab.Apply(); App.I.Hud.BuildTools(); Log("BOT bought " + up.id); }
                     yield return Wait(.1f); continue;
                 }
+                // keep shelf space: sell used leftovers when the stock is nearly full, as a player would
+                while (C.StockCount > C.Capacity - 4) { var old = C.S.inventory.Where(p => p.job == null).OrderBy(p => p.used ? 0 : 1).ThenBy(p => p.D.price).First(); C.Sell(old); }
                 Jobs.Outcome o = null;
                 yield return DoJob(j, r => o = r);
                 UIRoot.I.CloseAll();
@@ -291,6 +296,27 @@ namespace Hamaabada
             Check(good >= jobs * .9f, $"bot finished {good}/{jobs} jobs with 4+ stars");
             Career.Delete(slot);
         }
+
+        /// Runs the listed job kinds a few times each (-kinds a,b,c -times N), for chasing one failing flow.
+        IEnumerator KindsRun()
+        {
+            int slot = 2; Career.Delete(slot);
+            App.I.StartCareer(slot, true); yield return Wait(.5f); UIRoot.I.CloseAll();
+            C.S.level = 9; C.S.money = 50000;
+            foreach (var u in Catalog.Upgrades) if (!C.S.upgrades.Contains(u.id)) C.S.upgrades.Add(u.id);
+            W.Fast = !Has("-slow"); verbose = true;
+            int times = int.Parse(Arg("-times", "3"));
+            foreach (var id in Arg("-kinds").Split(','))
+                for (int i = 0; i < times; i++)
+                {
+                    var k = Jobs.kinds.First(x => x.id == id);
+                    var j = Jobs.Offer(C.S, k.cat, false, k.id);
+                    Jobs.Outcome o = null; yield return DoJob(j, r => o = r); UIRoot.I.CloseAll();
+                    Check(o != null && o.fixedAll && o.stars >= 4, $"kind {id} run {i}: {o?.stars} stars {(o == null ? "" : string.Join(" | ", o.notes))}");
+                }
+            Career.Delete(slot);
+        }
+        bool verbose;
 
         // ------------------------------------------------------------ audit: every screen and flow
         IEnumerator Audit()

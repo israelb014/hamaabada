@@ -179,11 +179,11 @@ namespace Hamaabada
             return null;
         }
 
-        static AStep CableSteps(DeviceState d)
+        static AStep CableSteps(DeviceState d, System.Func<string, bool> only = null)
         {
             foreach (var c in Rules.NeededCables(d).OrderBy(c => c == "batt" ? 1 : 0))
             {
-                if (d.Cabled(c)) continue;
+                if (d.Cabled(c) || (only != null && !only(c))) continue;
                 var cd = d.D.Cable(c);
                 if (!Rules.CanConnect(d, cd, out _))
                 {
@@ -307,8 +307,9 @@ namespace Hamaabada
                     {
                         var off = Off(); if (off != null) return off;
                         var unfinished = D.slots.Where(s => Rules.IsStorage(s.type) && d.Part(s.id) != null).Select(s => Fasten(d, s)).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished;
-                        var cab = CableSteps(d); if (cab != null) return cab;
-                        var free = new[] { "m2", "ssd", "hdd" }.Select(D.Slot).FirstOrDefault(s => s != null && d.Part(s.id) == null && (p[0] != "fast" || s.type != "hdd"));
+                        var cab = CableSteps(d, c => c.StartsWith("sata")); if (cab != null) return cab;
+                        // the bay that needs the least taken apart first: a 2.5" drive, then a hard drive, then the M.2 under the graphics card
+                        var free = new[] { "ssd", "hdd", "m2" }.Select(D.Slot).FirstOrDefault(s => s != null && d.Part(s.id) == null && (p[0] != "fast" || s.type != "hdd"));
                         if (free == null) break;
                         var st = InstallSteps(d, free, Have);
                         if (st != null && st.kind is StepKind.Install or StepKind.Shop) st.text = (p[0] == "fast" ? "הלקוח רוצה כונן SSD מהיר. " : $"צריך לפחות {int.Parse(p[1]) / 1000f:0.#}TB אחסון בסך הכול. ") + st.text;
