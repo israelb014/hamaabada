@@ -215,7 +215,6 @@ namespace Hamaabada.EditorTools
             Place("monitor", new Vector3(.62f, .76f, .2f), -14, 1, g3, false);
             Place("desk_lamp_arm_01", new Vector3(-.88f, .76f, .1f), 150, 1, g3, false);
             Place("bench_vice_01", new Vector3(-.82f, .86f, -.22f), 200, 1, g3, false);
-            Place("drawer_cabinet", new Vector3(-1.4f, 0, -.35f), 90, 1, g3, false);
             var slot3 = new GameObject("DeviceAnchor"); slot3.transform.SetParent(g3, false); slot3.transform.localPosition = new Vector3(-.02f, .765f, -.03f);
             var mon3 = new GameObject("MonitorAnchor"); mon3.transform.SetParent(g3, false); mon3.transform.localPosition = new Vector3(.62f, 1.1f, .2f);
             AddLight("bench3_bar", LightType.Spot, new Vector3(-2.35f, 1.62f, .82f), new Vector3(80, 0, 0), new Color(1f, .97f, .92f), 5.5f, 4f, 120, LightmapBakeType.Realtime, LightShadows.Soft, g3);

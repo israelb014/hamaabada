@@ -80,7 +80,19 @@ namespace Hamaabada
             var info = new InfoPanel("מוריד עדכון...", "0%", "download", null);
             UIR.Open(info);
             yield return Updater.Install(p => info.textLabel.text = Mathf.RoundToInt(p * 100) + "%", err => { UIR.Close(info); Toast(err, 5); });
+            if (!string.IsNullOrEmpty(Updater.Downloaded)) { UIR.Close(info); AskInstall(); }
         }
+
+        /// Android: the update is downloaded; the player presses "install" (again, after allowing installs from this app).
+        void AskInstall()
+        {
+            UIR.Confirm("העדכון ירד", "לחץ 'התקן'. אם אנדרואיד מבקש לאשר התקנה מהמשחק: אשר, חזור לכאן ולחץ שוב 'התקן'.", "התקן", () =>
+            {
+                if (!Updater.InstallDownloaded()) Toast("אשר 'התקנה ממקור זה' ואז חזור למשחק", 5);
+                StartCoroutine(AskAgain());
+            }, "לא עכשיו", () => { });
+        }
+        IEnumerator AskAgain() { yield return new WaitForSecondsRealtime(1.5f); AskInstall(); }
 
         public void SaveSettings() { try { File.WriteAllText(SettingsPath, JsonUtility.ToJson(Settings)); } catch { } }
 

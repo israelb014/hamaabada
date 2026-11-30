@@ -85,7 +85,7 @@ namespace Hamaabada.EditorTools
                 if (file.Contains("normal")) { t.textureType = TextureImporterType.NormalMap; }
                 else if (file.Contains("mask")) { t.sRGBTexture = false; }
                 t.mipmapEnabled = true; t.anisoLevel = 4;
-                t.maxTextureSize = 2048;
+                t.maxTextureSize = assetPath.Contains("/Decor/") ? 1024 : 2048;   // room props are never seen from up close
                 var a = t.GetPlatformTextureSettings("Android");
                 a.overridden = true; a.maxTextureSize = assetPath.Contains("/Decor/") ? 512 : 1024; a.format = TextureImporterFormat.ASTC_6x6;
                 t.SetPlatformTextureSettings(a);

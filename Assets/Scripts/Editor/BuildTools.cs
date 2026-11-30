@@ -49,6 +49,15 @@ namespace Hamaabada.EditorTools
         }
 
         /// Compiles the scripts and exits (used to check for errors).
+        /// Re-imports the room prop textures after their import settings changed.
+        public static void ReimportDecor()
+        {
+            foreach (var g in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Art/Decor" })) AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceUpdate);
+            // the models pick up their materials by name at import: import them again once the materials exist
+            foreach (var g in AssetDatabase.FindAssets("t:Model", new[] { "Assets/Models/Decor" })) AssetDatabase.ImportAsset(AssetDatabase.GUIDToAssetPath(g), ImportAssetOptions.ForceUpdate);
+            AssetDatabase.SaveAssets(); Debug.Log("REIMPORT done");
+        }
+
         public static void Compile() { Debug.Log("SETUP compiled"); }
 
         public static void Pipes() { Pipelines(); AssetDatabase.SaveAssets(); Debug.Log("SETUP OK pipelines"); }

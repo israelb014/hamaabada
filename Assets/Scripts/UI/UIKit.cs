@@ -282,7 +282,8 @@ namespace Hamaabada
             var t = Txt(c.transform, text, size, fg, TextAlignmentOptions.Center, true, "chiptxt", true, true);
             t.rectTransform.Fill(); t.rectTransform.offsetMin = new Vector2(8, 0); t.rectTransform.offsetMax = new Vector2(-8, 0);
             t.ForceMeshUpdate();
-            float w = Mathf.Clamp(t.GetPreferredValues(t.text, 4000, 100).x + 22, 44, maxWidth);
+            // a first-time glyph is not in the dynamic font atlas yet and measures as nothing: allow for the letters by count as well
+            float w = Mathf.Clamp(Mathf.Max(t.GetPreferredValues(t.text, 4000, 100).x, text.Length * size * .62f) + 22, 44, maxWidth);
             c.Size(w, size + 12);
             c.rectTransform.sizeDelta = new Vector2(w, size + 12);
             return c;

@@ -317,8 +317,12 @@ namespace Hamaabada
                     case "storage": case "fast":
                     {
                         var off = Off(); if (off != null) return off;
-                        var unfinished = D.slots.Where(s => Rules.IsStorage(s.type) && d.Part(s.id) != null).Select(s => Fasten(d, s)).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished;
-                        var cab = CableSteps(d, c => c.StartsWith("sata")); if (cab != null) return cab;
+                        bool noBay = !new[] { "ssd", "hdd", "m2" }.Select(D.Slot).Any(s => s != null && d.Part(s.id) == null && (p[0] != "fast" || s.type != "hdd"));
+                        if (!noBay)
+                        {
+                            var unfinished = D.slots.Where(s => Rules.IsStorage(s.type) && d.Part(s.id) != null).Select(s => Fasten(d, s)).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished;
+                            var cab = CableSteps(d, c => c.StartsWith("sata")); if (cab != null) return cab;
+                        }
                         // the bay that needs the least taken apart first: a 2.5" drive, then a hard drive, then the M.2 under the graphics card
                         var free = new[] { "ssd", "hdd", "m2" }.Select(D.Slot).FirstOrDefault(s => s != null && d.Part(s.id) == null && (p[0] != "fast" || s.type != "hdd"));
                         if (free == null)
@@ -406,16 +410,25 @@ namespace Hamaabada
                         if (!poweredOnce && !known) break;
                         var off = Off(); if (off != null) return off;
                         if (d.dust > .15f) { var a = AnyAccess(d); if (a != null) return a; return new AStep { kind = StepKind.HoldTool, tool = Tool.Air, text = "המחשב מלא אבק: נקה אותו עם המברשת או מדחס האוויר" }.T("ניקוי אבק"); }
-                        var cab = CableSteps(d); if (cab != null) return cab;
                         var cs = D.Slot(D.cat == Cat.Desktop ? "cooler" : D.cat == Cat.Laptop ? "fan" : "heatsink");
+                        if (D.cat == Cat.Desktop && d.Part("cooler") != null && d.Part("cpu") != null && d.Part("cooler").D.cool < Rules.CoolNeeded(d, int.Parse(p[1])))
+                            return RemoveSteps(d, cs) ?? Named(S(StepKind.Remove, $"הקירור הזה חלש מדי למעבד ({d.Part("cooler").D.cool}W מול {d.Part("cpu").D.watts}W): הוצא אותו והחלף בקירור מגדל", cs.id), d, cs);
                         if (d.Part(cs.id) != null && d.Paste(cs.id) != 1) return RemoveSteps(d, cs) ?? Named(S(StepKind.Remove, $"המשחה התרמית יבשה: הוצא את ה{cs.label}", cs.id), d, cs);
-                        if (d.Part(cs.id) == null) { var ps = PasteSteps(d, cs); if (ps != null) return ps; return InstallSteps(d, cs, Have); }
+                        if (d.Part(cs.id) == null)
+                        {
+                            var ps = PasteSteps(d, cs); if (ps != null) return ps;
+                            bool HaveCool(SlotDef s) => save.free || D.cat != Cat.Desktop || save.inventory.Any(x => !x.broken && x.D.type == "cooler" && x.D.cool >= Rules.CoolNeeded(d, int.Parse(p[1])) && Rules.Compatible(d, s, x.D, out _));
+                            return InstallSteps(d, cs, HaveCool);
+                        }
                         var fin = Fasten(d, cs); if (fin != null) return fin;
+                        var cab = CableSteps(d); if (cab != null) return cab;
                         if (D.cat == Cat.Desktop)
                         {
-                            var freeFan = new[] { "fan_r", "fan_f0", "fan_f1" }.Select(D.Slot).FirstOrDefault(s => d.Part(s.id) == null);
+                            var fans = new[] { "fan_r", "fan_f0", "fan_f1" }.Select(D.Slot).ToList();
+                            var loose = fans.Where(s => d.Part(s.id) != null).Select(s => Fasten(d, s)).FirstOrDefault(x => x != null); if (loose != null) return loose;
+                            var freeFan = fans.FirstOrDefault(s => d.Part(s.id) == null);
                             if (freeFan != null) { var st = InstallSteps(d, freeFan, Have); if (st != null && st.kind is StepKind.Install or StepKind.Shop) st.text = "עדיין חם מדי: הוסף מאוורר מארז. " + st.text; return st; }
-                            return RemoveSteps(d, cs) ?? Named(S(StepKind.Remove, "עדיין חם מדי: החלף לקירור חזק יותר. הוצא את הקירור הקיים", cs.id), d, cs);
+                            return S(StepKind.Info, "עדיין חם מדי: צריך קירור חזק יותר או פחות אוברקלוקינג").T("קירור");
                         }
                         break;
                     }
@@ -546,6 +559,11 @@ namespace Hamaabada
                     if (Rules.IsStorage(sd.type)) return b != null && b.display ? App("smart", "הרץ 'בריאות כוננים' במסך הבדיקות כדי לראות איזה כונן לא מגיב") : S(StepKind.Info, "המחשב לא מוצא כונן תקין: הכונן כנראה תקול").T("אבחון");
                     if (sd.type == "cooler") return App("stress", "הרץ 'מבחן עומס' והסתכל אם מאוורר המעבד מסתובב");
                     if (b != null && b.code != "--" && !b.boots && Up("post")) return S(StepKind.Info, $"כרטיס ה-POST מראה {b.code}: {Jobs.PostMeaning(b.code)}").T("אבחון");
+                    if (!Up("post") && Up("magnifier") && (b == null || !b.display))
+                    {
+                        var a = powered ? S(StepKind.PowerOff, "כבה את המכשיר").T("אבחון") : AnyAccess(d); if (a != null) return a;
+                        return Tool_(Tool.Scope, sd.id, $"אין תמונה: בחר את המיקרוסקופ ובדוק מקרוב את ה{sd.label}");
+                    }
                     return S(StepKind.Info, Up("post") ? "הסתכל בקוד שעל כרטיס ה-POST (במסך הבדיקות)" : "אין צפצוף ואין תמונה: לוח האם או המעבד. כרטיס POST (בשדרוגים) יגיד מי מהם").T("אבחון");
                 case Cat.Laptop:
                     if (sd.type == "laptop_battery") return App("battery", "פתח את מסך הבדיקות ובדוק 'בריאות סוללה'");
@@ -584,6 +602,17 @@ namespace Hamaabada
             if (!d.AllParts().Any(p => Rules.IsStorage(p.D.type))) return InstallSteps(d, d.D.Slot("m2"), have);
             var cpu = d.Part("cpu");
             if (d.Part("gpu") == null && (gaming || cpu.D.igpu == 0)) return InstallSteps(d, d.D.Slot("gpu"), have);
+            // airflow: one exhaust fan for an office machine, intake fans as well for a gaming one
+            foreach (var id in gaming ? new[] { "fan_r", "fan_f0", "fan_f1" } : new[] { "fan_r" })
+            {
+                var s = d.D.Slot(id);
+                if (s != null && (d.Part(id) == null || Fasten(d, s) != null))
+                {
+                    var st = InstallSteps(d, s, have);
+                    if (st != null && st.kind is StepKind.Install or StepKind.Shop) st.text = "מארז בלי מאווררים מתחמם: התקן מאוורר מארז. " + st.text;
+                    return st;
+                }
+            }
             return null;
         }
 

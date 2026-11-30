@@ -75,11 +75,29 @@ namespace Hamaabada
             progress(1);
             try
             {
-                if (Application.platform == RuntimePlatform.Android) InstallApk(file);
+                if (Application.platform == RuntimePlatform.Android) Downloaded = file;   // the game asks before handing it to the system installer
                 else if (Application.platform == RuntimePlatform.WindowsPlayer) SwapWindows(file);
                 else SwapLinux(file);
             }
             catch (Exception e) { fail("ההתקנה נכשלה: " + e.Message); }
+        }
+
+        /// The downloaded APK, waiting for the player to press "install" (Android only).
+        public static string Downloaded;
+
+        /// Hands the downloaded APK to the system installer. Returns false when Android first needs the
+        /// "install unknown apps" permission: its settings screen is opened and the player comes back to press install again.
+        public static bool InstallDownloaded()
+        {
+            if (string.IsNullOrEmpty(Downloaded) || !File.Exists(Downloaded)) return false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+            using var unity = new AndroidJavaClass("com.unity3d.player.UnityPlayer");
+            var activity = unity.GetStatic<AndroidJavaObject>("currentActivity");
+            using var inst = new AndroidJavaClass("com.ibfix.hamaabada.UpdateInstaller");
+            if (!inst.CallStatic<bool>("canInstall", activity)) { inst.CallStatic("openSettings", activity); return false; }
+            inst.CallStatic("install", activity, Downloaded);
+#endif
+            return true;
         }
 
         static void InstallApk(string file)

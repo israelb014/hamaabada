@@ -142,7 +142,9 @@ namespace Hamaabada
             // replacing a broken part: the same socket, memory type and at least the same size, as a technician would
             var old = C.S.inventory.FirstOrDefault(p => p.job == d.owner && p.broken && p.D.type == s.type)?.D;
             bool Like(PartDef p) => old == null || ((old.socket == null || p.socket == old.socket || p.socket == "ANY") && (old.ramType == null || p.ramType == old.ramType) && p.gb >= old.gb && p.psu >= old.psu && p.perf >= old.perf * .8f);
-            bool Ok(PartDef p) => Like(p) && Rules.Compatible(d, s, p, out _) && p.perf >= needPerf && (p.type != "psu" || p.psu >= needPsu) && p.gb >= needGb && (!rgb || p.rgb)
+            int needCool = 0;
+            if (j != null && s.type == "cooler") foreach (var f in j.faults) if (f.StartsWith("temp:")) needCool = Rules.CoolNeeded(d, int.Parse(f.Substring(5)));
+            bool Ok(PartDef p) => p.cool >= needCool && Like(p) && Rules.Compatible(d, s, p, out _) && p.perf >= needPerf && (p.type != "psu" || p.psu >= needPsu) && p.gb >= needGb && (!rgb || p.rgb)
                 && (p.type != "cooler" || p.cool >= (d.Part("cpu")?.D.watts ?? 0) * .85f);
             if (C.Free)
             {
@@ -206,6 +208,7 @@ namespace Hamaabada
                 {
                     var g = W.View.Target(a); var pick = g ? g.GetComponentInParent<Pick>() : null;
                     if (a.tool == Tool.Meter && pick) { W.tool = Tool.Meter; W.Measure(pick); W.tool = Tool.Hand; }
+                    else if (a.tool == Tool.Scope && pick) { W.tool = Tool.Scope; W.Scope(pick); W.tool = Tool.Hand; }
                     else if (a.tool == Tool.Thermal) { W.tool = Tool.Thermal; if (!W.View.Powered) W.TogglePower(); yield return Wait(.3f); App.I.Hud.Tick(); W.tool = Tool.Hand; }
                     else ok = false;
                     break;
@@ -378,7 +381,7 @@ namespace Hamaabada
             Check(C.S.money > money0 && File.Exists(Career.SavePath(slot)), $"paid {money0} -> {C.S.money} and saved");
             UIRoot.I.Open(new ResultPanel(tut, o)); yield return Wait(1.1f); yield return Shot("13_result"); UIRoot.I.CloseAll();
             // ---- shop: categories, search (Hebrew and brand), filters, sort, compatibility
-            var j2 = Jobs.Offer(C.S, Cat.Desktop, false, "pc_ram"); C.Accept(j2); App.I.PutOnBench(C.Device(j2.device)); yield return Wait(.8f); UIRoot.I.CloseAll();
+            var j2 = Jobs.Offer(C.S, Cat.Desktop, false, "pc_ramup"); C.Accept(j2); App.I.PutOnBench(C.Device(j2.device)); yield return Wait(.8f); UIRoot.I.CloseAll();
             var shop = App.I.Shop;
             UIRoot.I.Open(shop); yield return Wait(.8f); yield return Shot("14_shop");
             shop.search.text = "זיכרון"; yield return Wait(.5f); Check(shop.Shown > 0 && shop.Shown < Catalog.Parts.Count, $"Hebrew search 'זיכרון' finds {shop.Shown} parts"); yield return Shot("15_shop_search_hebrew");
@@ -408,8 +411,13 @@ namespace Hamaabada
             UIRoot.I.Open(App.I.Diag); yield return Wait(.5f); yield return Shot("25_diagnostics");
             foreach (var app in new[] { "info", "stress", "bench" }) { App.I.Diag.Launch(app); yield return Wait(app == "info" ? .5f : 2.5f); yield return Shot("26_diag_" + app); }
             UIRoot.I.CloseAll(); if (W.View.Powered) W.TogglePower();
-            UIRoot.I.Open(App.I.Upgrades); yield return Wait(.5f); yield return Shot("27_upgrades"); UIRoot.I.CloseAll();
+            App.I.Upgrades.group = "כלים"; UIRoot.I.Open(App.I.Upgrades); yield return Wait(.5f); yield return Shot("27_upgrades");
+            App.I.Upgrades.group = "מעבדה"; App.I.Upgrades.Refresh(); yield return Wait(.3f); yield return Shot("27b_upgrades_lab");
+            App.I.Upgrades.group = "עיצוב"; App.I.Upgrades.Refresh(); yield return Wait(.3f); yield return Shot("27c_upgrades_decor"); App.I.Upgrades.group = "כלים"; UIRoot.I.CloseAll();
             UIRoot.I.Open(App.I.Pause); yield return Wait(.5f); yield return Shot("28_pause"); UIRoot.I.CloseAll();
+            var prog = new ProgressPanel(); UIRoot.I.Open(prog); yield return Wait(.5f); yield return Shot("28b_progress_achievements");
+            prog.tab = 1; prog.Refresh(); yield return Wait(.3f); yield return Shot("28c_progress_stats");
+            prog.tab = 2; prog.Refresh(); yield return Wait(.3f); yield return Shot("28d_progress_levels"); UIRoot.I.CloseAll();
             // undo
             var before = JsonUtility.ToJson(W.Dev);
             var st = Next(); if (st != null) { yield return Do(st, r => r2 = r); Check(JsonUtility.ToJson(W.Dev) != before || st.kind == StepKind.Info, "a step changes the device"); if (W.CanUndo) { W.Undo(); yield return null; Check(JsonUtility.ToJson(W.Dev) == before, "undo restores the device exactly"); } }
@@ -459,10 +467,41 @@ namespace Hamaabada
             Check(Mathf.Approximately(saved.brightness, .8f), "settings are written to disk");
             App.I.Settings.brightness = b0; App.I.ApplyBrightness(); App.I.SaveSettings();
             // ---- every job kind once, with a picture of each device category open
-            C.S.level = 9; C.S.money = Mathf.Max(C.S.money, 30000);
+            C.S.level = Career.MaxLevel; C.S.money = Mathf.Max(C.S.money, 200000);
             foreach (var u in Catalog.Upgrades) if (!C.S.upgrades.Contains(u.id)) C.S.upgrades.Add(u.id);
             App.I.Lab.Apply(); App.I.Hud.BuildTools(); App.I.Hud.Refresh(); yield return Wait(.3f);
             yield return Shot("33_all_upgrades_lab");
+            // a look around the upgraded lab: the walls, the store racks, the coffee corner, the reception door, the third bench
+            foreach (var (nm, yw, pt) in new[] { ("33b_lab_left", -95f, 12f), ("33c_lab_right", 95f, 12f), ("33d_lab_front_left", -150f, 8f), ("33e_lab_front_right", 150f, 8f) })
+            { CameraRig.I.yaw = yw; CameraRig.I.pitch = pt; CameraRig.I.dist = 1.7f; yield return Wait(1.2f); yield return Shot(nm, false); }
+            W.FocusBench(2, true); yield return Wait(.8f); yield return Shot("33f_bench3", false);
+            CameraRig.I.yaw = -60; CameraRig.I.pitch = 10; CameraRig.I.dist = 1.7f; yield return Wait(1.2f); yield return Shot("33g_bench3_reception_door", false);
+            W.FocusBench(0, true); yield return Wait(.5f);
+            // special orders in the list, and the customer card in the chat
+            {
+                var a1 = Jobs.Offer(C.S, Cat.Desktop, false, "pc_virus"); a1.rush = true; a1.eventId = "rush";
+                var a2 = Jobs.Offer(C.S, Cat.Desktop, false, "pc_clean"); a2.vip = true; a2.eventId = "vip";
+                var a3 = Jobs.Offer(C.S, Cat.Desktop, false, "pc_os"); a3.eventId = "month";
+                UIRoot.I.Open(App.I.Phone); yield return Wait(.5f); yield return Shot("33h_orders_events");
+                App.I.Phone.OpenJob(a2); yield return Wait(.4f); yield return Shot("33i_chat_customer_card"); UIRoot.I.CloseAll();
+                a1.status = a2.status = a3.status = "declined";
+            }
+            // the test apps that came with the new job kinds
+            foreach (var (kindId, app) in new[] { ("pc_bios", "bios"), ("pc_drivers", "drivers"), ("pc_bsod", "memtest"), ("pc_hdd", "smart"), ("lap_storage", "clone"), ("lap_wifi", "network"), ("con_disc", "disc"), ("ph_speaker", "audio") })
+            {
+                var jj = Jobs.Offer(C.S, Jobs.Kinds.First(x => x.id == kindId).cat, false, kindId);
+                C.Accept(jj); App.I.PutOnBench(C.Device(jj.device)); UIRoot.I.CloseAll(); yield return Wait(.3f);
+                if (!W.View.Powered) W.TogglePower(); yield return Wait(.5f);
+                UIRoot.I.Open(App.I.Diag); yield return Wait(.3f);
+                bool launched = App.I.Diag.Launch(app); yield return Wait(.6f);
+                yield return Shot("26_diag_" + app);
+                float tt = 0; while (App.I.Diag.Running && tt < 12) { tt += Time.deltaTime; yield return null; }
+                yield return Wait(.2f); yield return Shot("26_diag_" + app + "_done");
+                Check(launched, $"test app {app} starts for {kindId}");
+                UIRoot.I.CloseAll(); W.Fast = true;
+                Jobs.Outcome oo = null; yield return DoJob(jj, r => oo = r); UIRoot.I.CloseAll(); W.Fast = false;
+                Check(oo != null && oo.fixedAll && oo.stars >= 4, $"kind {kindId} after its test app: {oo?.stars} stars {(oo == null ? "" : string.Join(" | ", oo.notes))}");
+            }
             var shotCat = new HashSet<string>();
             W.Fast = true;
             foreach (var k in Jobs.Kinds)
@@ -482,7 +521,7 @@ namespace Hamaabada
             }
             W.Fast = false;
             // phone short-circuit rule
-            var j6 = Jobs.Offer(C.S, Cat.Phone, false, "ph_port"); C.Accept(j6); App.I.PutOnBench(C.Device(j6.device)); UIRoot.I.CloseAll(); yield return Wait(.5f);
+            var j6 = Jobs.Offer(C.S, Cat.Phone, false, "ph_bat"); C.Accept(j6); App.I.PutOnBench(C.Device(j6.device)); UIRoot.I.CloseAll(); yield return Wait(.5f);
             yield return WorkUntil(a => a.kind == StepKind.Cable && a.id == "batt", 80);
             int fines = C.S.money;
             Interact.I.Click(W.View.connTs["lcd"].GetComponent<Pick>()); yield return Idle();

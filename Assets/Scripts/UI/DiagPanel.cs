@@ -38,9 +38,9 @@ namespace Hamaabada
             status = UI.Txt(bar, "", 21, Theme.MutedDark, TextAlignmentOptions.Right, false, "status", true, true); status.Flex(1); status.Size(-1, barH - 20);
             clock = UI.Txt(bar, "", 21, Theme.TextDark, TextAlignmentOptions.Left, true, "clock", false, true); clock.Size(150, 30);
             // desktop icons (right) and the window area (left)
-            float iconsW = UI.Phone ? 330 : 350;
+            float iconsW = UI.Phone ? 480 : 500;   // three columns: a desktop has eleven test apps
             desk = UI.Rect("desktop", screen.transform).Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-iconsW, barH + 12), new Vector2(-14, -14));
-            var grid = desk.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>(); grid.cellSize = new Vector2((iconsW - 24) / 2, UI.Phone ? 124 : 132); grid.spacing = new Vector2(8, 8);
+            var grid = desk.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>(); grid.cellSize = new Vector2((iconsW - 32) / 3, UI.Phone ? 124 : 132); grid.spacing = new Vector2(8, 8);
             grid.startCorner = UnityEngine.UI.GridLayoutGroup.Corner.UpperRight; grid.childAlignment = TextAnchor.UpperRight;
             apps = desk;
             var ws = UI.Img(screen.transform, new Color(0, 0, 0, .25f), "shadow", "winshadow"); ws.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0, barH - 4), new Vector2(-iconsW - 2, 10));
@@ -107,7 +107,7 @@ namespace Hamaabada
                     App1("התקנת מערכת הפעלה", "download", InstallOs, display && D.bios && !D.os && D.AllParts().Any(p => Rules.IsStorage(p.D.type) && !p.broken), "os");
                     App1("סריקת וירוסים", "virus", Virus, b.boots, "virus");
                     App1("מנהלי התקנים", "chip", Drivers, b.boots, "drivers");
-                    App1("בדיקת זיכרון", "search", MemTest, display, "memtest");
+                    App1("בדיקת זיכרון", "zoom", MemTest, display, "memtest");
                     App1("בריאות כוננים", "save", Smart, display, "smart");
                     App1("שיבוט כונן", "next", Clone, b.boots, "clone");
                     App1("מבחן עומס", "thermo", Stress, b.boots, "stress");
@@ -120,7 +120,7 @@ namespace Hamaabada
                     App1("בריאות סוללה", "battery", Battery, b.post, "battery");
                     App1("בדיקת מקלדת", "chip", Keyboard, b.boots, "keyboard");
                     App1("בדיקת רשת", "search", Network, b.boots, "network");
-                    App1("בדיקת זיכרון", "search", MemTest, display, "memtest");
+                    App1("בדיקת זיכרון", "zoom", MemTest, display, "memtest");
                     App1("סריקת וירוסים", "virus", Virus, b.boots, "virus");
                     App1("שיבוט כונן", "next", Clone, b.boots, "clone");
                     App1("מבחן עומס", "thermo", Stress, b.boots, "stress");
@@ -314,7 +314,7 @@ namespace Hamaabada
             lab.text = msg; lab.color = Theme.RedDark; Sound.Play("deny");
             W.stressT = -1; W.View.SetPower(false); W.View.Load = 0; running = null;
             App.I.Toast(msg, 4);
-            foreach (var f in new[] { "fan", "fan_f0", "fan_f1", "fan_r" }) if (D.Part(f)?.broken == true) W.See(f);
+            foreach (var f in new[] { "fan", "fan_f0", "fan_f1", "fan_r", "cooler" }) if (D.Part(f)?.broken == true) W.See(f);
             App.I.Hud.Refresh();
         }
 

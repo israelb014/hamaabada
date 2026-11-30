@@ -73,6 +73,27 @@ namespace Hamaabada
             target = home + off;
         }
 
+        readonly System.Collections.Generic.List<Bounds> blockers = new();
+        /// Collects the room props the camera must not enter (called when the lab changes).
+        public void ScanProps()
+        {
+            blockers.Clear();
+            var lab = GameObject.Find("Lab"); if (!lab) return;
+            foreach (var r in lab.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                var b = r.bounds; var sz = b.size;
+                float big = Mathf.Max(sz.x, sz.y, sz.z), small = Mathf.Min(sz.x, sz.y, sz.z);
+                if (big > 1.3f || small < .08f || big < .15f) continue;     // walls, floors, benches and shelving stay out; so do pens and cables
+                if (r.name.StartsWith("stockbox") || r.name.StartsWith("ledpanel") || r.GetComponentInParent<DeviceView>()) continue;
+                b.Expand(.06f); blockers.Add(b);
+            }
+        }
+        bool Inside(Vector3 p)
+        {
+            foreach (var b in blockers) if (b.Contains(p) && !b.Contains(curTarget)) return true;
+            return false;
+        }
+
         public bool Sees(Vector3 p, Vector3 normal)
         {
             var v = cam.WorldToViewportPoint(p);
@@ -108,6 +129,8 @@ namespace Hamaabada
             if (dir.x < 0 && curTarget.x + dir.x * d < roomMin.x) d = Mathf.Min(d, (roomMin.x - curTarget.x) / dir.x);
             if (dir.y > 0 && curTarget.y + dir.y * d > roomMax.y) d = Mathf.Min(d, (roomMax.y - curTarget.y) / dir.y);
             var pos = curTarget + dir * d;
+            // do not end up inside a lamp, a monitor or a plant: come closer until the camera is clear of them
+            for (int i = 0; i < 14 && d > .22f && Inside(pos); i++) { d *= .88f; pos = curTarget + dir * d; }
             transform.position = pos;
             transform.rotation = Quaternion.LookRotation(curTarget - pos);
             cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 42, k);

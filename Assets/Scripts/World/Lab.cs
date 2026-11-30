@@ -26,7 +26,7 @@ namespace Hamaabada
                 else on = kv.Key switch { "air_can" => true, "nobench3" => !c.Has("bench3"), "nobiglab" => !c.Has("biglab"), _ => c.Has(kv.Key) };
                 kv.Value.SetActive(on);
             }
-            var bar2 = GameObject.Find("Lab/Lights/bench2_bar");
+            if (CameraRig.I) CameraRig.I.ScanProps();
         }
     }
 }

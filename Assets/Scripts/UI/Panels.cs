@@ -570,8 +570,16 @@ namespace Hamaabada
                 UI.Txt(col, $"{j.customer} · {j.city}", 26, Theme.TextDark, TextAlignmentOptions.Right, true, "name", true, true).Size(-1, 34);
                 var last = j.status == "offered" ? j.title : j.chat.Count > 0 ? j.chat[^1].text : "";
                 UI.Txt(col, last, 21, Theme.MutedDark, TextAlignmentOptions.Right, false, "preview", false, true).Size(-1, 30);
+                // one tag per row: a special order shows what makes it special until it is done
                 string tag = j.status switch { "offered" => "חדש", "accepted" => "בעבודה", _ => $"{j.stars}/5" };
-                UI.Chip(row.transform, tag, j.status == "offered" ? Theme.Teal : j.status == "accepted" ? Theme.Orange : Theme.Gold, Theme.TextDark, 19);
+                Color tagBg = j.status == "offered" ? Theme.Teal : j.status == "accepted" ? Theme.Orange : Theme.Gold, tagFg = Theme.TextDark;
+                if (j.status != "done")
+                {
+                    if (j.vip) { tag = "VIP"; tagBg = Theme.Gold; }
+                    else if (j.rush) { tag = "דחוף"; tagBg = Theme.RedDark; tagFg = Color.white; }
+                    else if (j.eventId == "month") { tag = "עסקי"; tagBg = Theme.Navy; tagFg = Color.white; }
+                }
+                UI.Chip(row.transform, tag, tagBg, tagFg, 19).name = "chip_" + (j.vip ? "vip" : j.rush ? "rush" : j.eventId == "month" ? "month" : "state");
                 var line = UI.Img(row.transform, Theme.H("#E3E0DA"), null, "sep"); line.Free(); line.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(16, 0), new Vector2(-16, 2));
             }
             if (jobs.Count == 0) UI.Txt(content, "אין הודעות. מחר יגיעו לקוחות חדשים.", 26, Theme.MutedDark, TextAlignmentOptions.Center).Size(-1, 200);
@@ -587,6 +595,16 @@ namespace Hamaabada
             var content = UI.Scroll(screenBody, out var sr, false, default, 10); ((RectTransform)sr.transform).Place(Vector2.zero, Vector2.one, new Vector2(0, fh + 24), Vector2.zero);
             content.GetComponent<VerticalLayoutGroup>().padding = new RectOffset(16, 16, 16, 16);
             float maxW = card.rect.width - 150;
+            // who is writing: the customer's card with what is known about them
+            var who = Jobs.CustomerById(j.customerId);
+            if (who != null)
+            {
+                var memo = C.S.customers.FirstOrDefault(m => m.id == who.id);
+                var info = UI.Img(content, Theme.H("#E9E6DF"), "round16", "customer"); var iv = UI.VList(info.transform, 2, 0, TextAnchor.UpperRight); iv.padding = new RectOffset(16, 16, 10, 10);
+                string history = memo == null || memo.jobs == 0 ? "פנייה ראשונה" : memo.jobs == 1 ? $"עבודה אחת עד היום · {memo.starsSum} כוכבים" : $"{memo.jobs} עבודות עד היום · ממוצע {memo.starsSum / (float)memo.jobs:0.0} כוכבים";
+                UI.Txt(info.transform, $"{Jobs.TraitName(who.trait)} · {history}", 20, Theme.TealDim, TextAlignmentOptions.Right, true, "trait", true, true).Size(-1, 28);
+                UI.Para(info.transform, who.about, 20, Theme.MutedDark);
+            }
             foreach (var line in j.chat)
             {
                 var wrap = UI.Row(content, -1, 0, line.me ? TextAnchor.UpperLeft : TextAnchor.UpperRight);

@@ -439,6 +439,14 @@ namespace Hamaabada
         public static bool FanSpins(DeviceState d, string slot) { var p = d.Part(slot); return p != null && !p.broken && d.Cabled(slot); }
 
         /// Steady temperatures at a load from 0 to 1. Returns (cpu, gpu); for phones and controllers gpu is unused.
+        /// The cooler capacity that keeps the processor under `maxTemp` at full load with all three case fans turning.
+        public static int CoolNeeded(DeviceState d, int maxTemp)
+        {
+            var cpu = d.Part("cpu"); if (cpu == null) return 0;
+            float heat = cpu.D.watts * (1 + d.ocCpu / 100f * 2.2f);
+            return Mathf.CeilToInt(heat * 52f / Mathf.Max(1, maxTemp - 33) / (.82f + 3 * .07f));
+        }
+
         public static (float cpu, float gpu) Temps(DeviceState d, float load)
         {
             float dust = 1 - d.dust * .6f;

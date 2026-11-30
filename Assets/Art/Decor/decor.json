@@ -592,5 +592,11 @@
   "normal": "Assets/Art/Decor/clipboard/0_normal.jpg",
   "arm": "Assets/Art/Decor/clipboard/0_arm.jpg",
   "alpha": false
+ },
+ "D_metal_office_desk_0": {
+  "albedo": "Assets/Art/Decor/metal_office_desk/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_office_desk/0_normal.jpg",
+  "arm": "Assets/Art/Decor/metal_office_desk/0_arm.jpg",
+  "alpha": false
  }
 }

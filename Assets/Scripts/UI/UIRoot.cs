@@ -264,14 +264,24 @@ namespace Hamaabada
             var controls = canvas.GetComponentsInChildren<Selectable>(false).Where(c => Visible(c) && c.interactable && c.name != "dim").ToList();
             var topPanel = stack.Count > 0 ? stack[^1].root : null;
             if (topPanel) controls = controls.Where(c => c.transform.IsChildOf(topPanel)).ToList();
-            var rects = controls.Select(c => ScreenRect((RectTransform)c.transform)).ToList();
+            // a control inside a scrolling list only takes the part of the screen its mask lets through
+            Rect Clipped(Selectable c)
+            {
+                var r = ScreenRect((RectTransform)c.transform);
+                var m = c.GetComponentInParent<RectMask2D>(); if (!m) return r;
+                var mr = ScreenRect((RectTransform)m.transform);
+                float x0 = Mathf.Max(r.xMin, mr.xMin), y0 = Mathf.Max(r.yMin, mr.yMin), x1 = Mathf.Min(r.xMax, mr.xMax), y1 = Mathf.Min(r.yMax, mr.yMax);
+                return x1 > x0 && y1 > y0 ? Rect.MinMaxRect(x0, y0, x1, y1) : new Rect(r.x, r.y, 0, 0);
+            }
+            var full = controls.Select(c => ScreenRect((RectTransform)c.transform)).ToList();
+            var rects = controls.Select(Clipped).ToList();
             for (int i = 0; i < controls.Count; i++)
             {
                 var a = rects[i];
                 bool masked = controls[i].GetComponentInParent<RectMask2D>();
                 if (!masked && (a.xMin < -2 || a.yMin < -2 || a.xMax > bounds.width + 2 || a.yMax > bounds.height + 2)) issues.Add($"{screen}: control off screen {Path(controls[i].transform)}");
                 float min = UI.Phone ? 40 : 30;
-                if (a.height * (1080f / Screen.height) < min - 1 && a.width > 4 && !(controls[i] is Scrollbar)) issues.Add($"{screen}: control too small ({a.width:0}x{a.height:0}) {Path(controls[i].transform)}");
+                if (full[i].height * (1080f / Screen.height) < min - 1 && full[i].width > 4 && !(controls[i] is Scrollbar)) issues.Add($"{screen}: control too small ({a.width:0}x{a.height:0}) {Path(controls[i].transform)}");
                 for (int k = i + 1; k < controls.Count; k++)
                 {
                     if (controls[i].transform.IsChildOf(controls[k].transform) || controls[k].transform.IsChildOf(controls[i].transform)) continue;
