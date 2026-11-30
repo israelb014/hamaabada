@@ -138,13 +138,25 @@ def array(fn, n, step, *a, **k):
         out.append(fn(*a, **k))
     return out
 
-def screw(name, loc, axis="-y", parent=None, r=0.0022, m="M_Nickel"):
-    """A screw head with a cross slot; the hole axis points along `axis` (the direction the head faces)."""
-    ax = axis[-1]
-    head = cyl(name, r, r * .8, loc, ax, m, parent, 20, 0.0006)
-    return head
+AXIS_ROT = {"+z": (0, 0, 0), "-z": (180, 0, 0), "-y": (90, 0, 0), "+y": (-90, 0, 0), "+x": (0, 90, 0), "-x": (0, -90, 0)}
 
-KEEP = ("rotor", "slot_", "rgb", "screw_", "conn_", "door", "cam", "anim", "port", "stick", "led", "dyn")
+def screw(name, loc, axis="-y", parent=None, r=0.0026, m="M_Nickel", thumb=False, length=0.006):
+    """A screw as an empty whose local +Z is the way out of the hole (the game unscrews along it), with the head, a cross slot and the shaft under it."""
+    e = empty(name, loc, parent, AXIS_ROT[axis if len(axis) == 2 else "+" + axis])
+    if thumb:
+        head = cyl("head", r, r * .9, (0, 0, r * .45), "z", m, e, 14, 0.0004)
+        cyl("headcap", r * .72, r * .25, (0, 0, r * 1.0), "z", m, e, 20, 0.0003)
+        for k in range(14):
+            a = 2 * math.pi * k / 14
+            box(f"knurl{k}", (r * .16, r * .16, r * .8), (math.cos(a) * r, math.sin(a) * r, r * .45), m, e, 0.0002)
+    else:
+        head = cyl("head", r, r * .55, (0, 0, r * .275), "z", m, e, 20, r * .22)
+    box("cross_a", (r * 1.25, r * .24, r * .12), (0, 0, r * (1.13 if thumb else .56)), "M_Chip", e, 0)
+    box("cross_b", (r * .24, r * 1.25, r * .12), (0, 0, r * (1.13 if thumb else .56)), "M_Chip", e, 0)
+    cyl("shaft", r * .45, length, (0, 0, -length / 2), "z", m, e, 10, 0)
+    return e
+
+KEEP = ("rotor", "slot_", "rgb", "screw_", "cscrew_", "conn_", "door", "cam", "anim", "port", "stick", "led", "dyn", "clip_", "cover_", "lever")
 def is_special(o): return any(o.name.startswith(p) for p in KEEP)
 
 def _bake(o):
