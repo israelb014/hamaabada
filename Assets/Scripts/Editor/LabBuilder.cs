@@ -191,7 +191,7 @@ namespace Hamaabada.EditorTools
             Place("tool_solder", new Vector3(-.7f, .763f, 1.18f), 14, 1, Group("UPG_solder", u));
             Place("tool_heatgun", new Vector3(.9f, .763f, 1.12f), 160, 1, Group("UPG_heatgun", u));
             var sh = Group("UPG_shelves", u);
-            Place("steel_frame_shelves_01", new Vector3(-3.5f, 0, -.6f), 90, 1, sh);
+            Place("steel_frame_shelves_01", new Vector3(-3.72f, 0, -.6f), 90, .1f, sh);   // the source model is ten times life size
             Place("shelf_unit", new Vector3(-3.6f, 0, -2.0f), 90, 1, sh);
             for (int i = 0; i < 4; i++) Place("cardboard_box_01", new Vector3(-3.6f, .17f + (i % 2) * .45f, -2.3f + (i / 2) * .5f), i * 17, .7f, sh);
             var d1 = Group("UPG_decor1", u);
@@ -222,8 +222,9 @@ namespace Hamaabada.EditorTools
 
             // the parts store room: tall racks with boxed stock along the front wall
             var stock = Group("UPG_stock", u);
-            Place("steel_frame_shelves_03", new Vector3(-1.7f, 0, -3.62f), 0, 1, stock, false);
-            Place("steel_frame_shelves_02", new Vector3(.05f, 0, -3.85f), 0, 1, stock, false);
+            // a row of narrow racks
+            for (int i = 0; i < 4; i++) Place("steel_frame_shelves_02", new Vector3(-2.55f + i * .66f, 0, -3.85f), 0, 1, stock, false);
+            Place("steel_frame_shelves_02", new Vector3(.25f, 0, -3.85f), 0, 1, stock, false);
             Place("plastic_crate_02", new Vector3(-3.2f, 0, -3.7f), 12, 1, stock, false);
             Place("plastic_crate_02", new Vector3(-3.2f, .25f, -3.7f), -8, 1, stock, false);
             Place("cardboard_box_01", new Vector3(.75f, 0, -3.8f), 20, .9f, stock, false);
@@ -231,9 +232,9 @@ namespace Hamaabada.EditorTools
             int sb = 0;
             foreach (var (m, bp, bs, br) in new (string, Vector3, Vector3, float)[]
             {
-                ("box_gpu", new Vector3(-2.3f, .2f, -3.6f), new Vector3(.34f, .2f, .12f), 4), ("box_gpu", new Vector3(-1.9f, .2f, -3.6f), new Vector3(.34f, .2f, .12f), -6),
-                ("box_psu", new Vector3(-1.3f, .17f, -3.6f), new Vector3(.2f, .14f, .26f), 10), ("box_amb", new Vector3(-.95f, .16f, -3.6f), new Vector3(.12f, .12f, .12f), 0),
-                ("box_cpu", new Vector3(-.78f, .16f, -3.62f), new Vector3(.12f, .12f, .12f), 25), ("box_ram", new Vector3(-2.2f, .44f, -3.6f), new Vector3(.2f, .08f, .1f), 0),
+                ("box_gpu", new Vector3(-2.3f, .1f, -3.42f), new Vector3(.34f, .2f, .12f), 4), ("box_gpu", new Vector3(-2.28f, .3f, -3.42f), new Vector3(.34f, .2f, .12f), -6),
+                ("box_psu", new Vector3(-1.6f, .07f, -3.4f), new Vector3(.2f, .14f, .26f), 10), ("box_amb", new Vector3(-1.15f, .06f, -3.42f), new Vector3(.12f, .12f, .12f), 0),
+                ("box_cpu", new Vector3(-.98f, .06f, -3.44f), new Vector3(.12f, .12f, .12f), 25), ("box_ram", new Vector3(-1.6f, .18f, -3.4f), new Vector3(.2f, .08f, .1f), 0),
             }) { var bx = Dyn("storebox" + sb++, bp, bs, "M_" + m, stock); bx.transform.localRotation = Quaternion.Euler(0, br, 0); Retile(bx, bs); }
 
             // the coffee corner for waiting customers
@@ -282,9 +283,11 @@ namespace Hamaabada.EditorTools
             Cube("rc_wall_left", new Vector3(-7.7f, 1.5f, -2.4f), new Vector3(.1f, 3, 3.7f), "M_Wall", rc);
             Cube("rc_ledpanel", new Vector3(-5.9f, 2.99f, -2.4f), new Vector3(1.2f, .03f, .6f), "M_LightPanel", rc);
             AddLight("rc_panel", LightType.Spot, new Vector3(-5.9f, 2.92f, -2.4f), new Vector3(90, 0, 0), new Color(1f, .98f, .95f), 16f, 7f, 150, LightmapBakeType.Baked, LightShadows.Soft, rc);
-            Place("metal_office_desk", new Vector3(-6.1f, 0, -2.4f), 90, 1, rc);
-            Place("classic_laptop", new Vector3(-6.1f, .79f, -2.2f), 100, .6f, rc);
-            Place("clipboard", new Vector3(-6.0f, .79f, -2.9f), 60, 1, rc);
+            // the reception counter
+            Cube("rc_counter", new Vector3(-6.1f, .5f, -2.4f), new Vector3(.6f, 1.0f, 1.8f), "M_AluDark", rc);
+            Cube("rc_counter_top", new Vector3(-6.08f, 1.02f, -2.4f), new Vector3(.72f, .04f, 1.92f), "M_DarkWood", rc);
+            Place("classic_laptop", new Vector3(-6.1f, 1.04f, -2.2f), 100, .6f, rc);
+            Place("clipboard", new Vector3(-6.0f, 1.04f, -2.9f), 60, 1, rc);
             Place("steel_frame_shelves_02", new Vector3(-7.35f, 0, -1.2f), 90, 1, rc);
             Place("steel_frame_shelves_02", new Vector3(-7.35f, 0, -3.6f), 90, 1, rc);
             Place("modern_arm_chair_01", new Vector3(-4.9f, 0, -1.25f), 200, 1, rc);
