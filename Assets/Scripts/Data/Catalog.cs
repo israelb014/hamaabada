@@ -240,7 +240,7 @@ namespace Hamaabada
             Cable(pc, "sata_d_ssd", "כבל נתונים SATA לכונן ה-SSD", "mb", "conn_sata", "ssd", "conn_data", "data");
             Cable(pc, "sata_p_hdd", "כבל חשמל SATA לכונן הקשיח", "psu", "conn_out", "hdd", "conn_pwr");
             Cable(pc, "sata_d_hdd", "כבל נתונים SATA לכונן הקשיח", "mb", "conn_sata1", "hdd", "conn_data", "data");
-            Cable(pc, "fan_cpu", "כבל מאוורר המעבד (CPU_FAN)", "cooler", "conn_fan", "mb", "conn_fan_cpu", "fan");
+            Cable(pc, "fan_cpu", "כבל מאוורר המעבד, למחבר CPU_FAN", "cooler", "conn_fan", "mb", "conn_fan_cpu", "fan");
             Cable(pc, "fan_f0", "כבל המאוורר הקדמי התחתון", "fan_f0", "conn_fan", "mb", "conn_fan1", "fan");
             Cable(pc, "fan_f1", "כבל המאוורר הקדמי העליון", "fan_f1", "conn_fan", "mb", "conn_fan2", "fan");
             Cable(pc, "fan_r", "כבל המאוורר האחורי", "fan_r", "conn_fan", "mb", "conn_fan3", "fan");

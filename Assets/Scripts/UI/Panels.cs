@@ -111,7 +111,7 @@ namespace Hamaabada
             if (UI.Phone) Choice("רטט", new[] { "פעיל", "כבוי" }, S.haptics ? 0 : 1, i => S.haptics = i == 0);
             if (!UI.Phone) UI.Para(list, "עכבר: לחיצה שמאלית פועלת על חלק · גרירה מסובבת · גלגלת מקרבת · לחצן אמצעי מזיז · לחיצה כפולה מתמקדת.\nמקלדת: רווח מראה את השלב הבא · R מאפס מצלמה · F הופך מכשיר · 1 עד 8 בוחרים כלי · Ctrl+Z מבטל פעולה · Esc חוזר.", 21, Theme.MutedDark);
             Header("קרדיטים");
-            UI.Para(list, "גופנים: Rubik ו-Heebo (רישיון OFL), DejaVu Sans. מודלים וטקסטורות: Poly Haven ו-ambientCG (CC0). צלילים: Kenney (CC0) וצלילים שנוצרו בקוד. מוזיקה: omfgdude, qubodup ו-Tsorthan Grove (CC0, OpenGameArt). כל שמות המותגים במשחק הם פרודיה.", 20, Theme.MutedDark);
+            UI.Para(list, "גופנים: Rubik, Heebo ו-DejaVu Sans, ברישיון פתוח. מודלים וטקסטורות: Poly Haven ו-ambientCG, ברישיון CC0. צלילים: Kenney, ברישיון CC0, וצלילים שנוצרו בקוד. מוזיקה: omfgdude, qubodup ו-Tsorthan Grove, מהאתר OpenGameArt. כל שמות המותגים במשחק הם פרודיה.", 20, Theme.MutedDark);
         }
     }
 
@@ -307,13 +307,13 @@ namespace Hamaabada
         {
             if (cart.Count == 0) { App.I.Toast("העגלה ריקה"); return; }
             int total = cart.Sum(kv => C.Price(kv.Key) * kv.Value), fee = express ? C.ExpressFee(total) : 0;
-            if (!C.Free && C.S.money < total + fee) { App.I.Toast($"אין מספיק כסף (חסרים {UI.Money(total + fee - C.S.money)})"); Sound.Play("deny"); return; }
+            if (!C.Free && C.S.money < total + fee) { App.I.Toast($"אין מספיק כסף: חסרים {UI.Money(total + fee - C.S.money)}"); Sound.Play("deny"); return; }
             int need = cart.Where(kv => kv.Key.id != "paste").Sum(kv => kv.Value);
             if (!C.Free && C.StockCount + need > C.Capacity) { App.I.Toast("אין מקום במלאי. מכור חלקים ישנים או קנה מדפים"); Sound.Play("deny"); return; }
             if (!C.Free) { C.S.money -= fee; C.S.todayExpense += fee; }
             foreach (var kv in cart.ToList()) C.Buy(kv.Key, kv.Value, express, false);
             Sound.Play("coin");
-            App.I.Toast(express || C.Free ? (C.Free ? "החלקים במלאי" : $"החלקים הגיעו! (אקספרס {UI.Money(fee)})") : "ההזמנה תגיע מחר בבוקר");
+            App.I.Toast(express || C.Free ? (C.Free ? "החלקים במלאי" : $"החלקים הגיעו! דמי אקספרס: {UI.Money(fee)}") : "ההזמנה תגיע מחר בבוקר");
             cart.Clear(); C.Save(); Refresh(); App.I.Hud.Refresh();
         }
 

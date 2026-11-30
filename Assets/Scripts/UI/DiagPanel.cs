@@ -194,10 +194,11 @@ namespace Hamaabada
                 var cpu = D.Part("cpu"); L("מעבד: " + (cpu?.D.name ?? "-"));
                 L("לוח אם: " + (D.Part("mb")?.D.name ?? "-"));
                 int installed = D.slots.Where(s => s.part != null && s.part.D.type == "ram").Sum(s => s.part.D.gb), ok = Rules.RamGb(D);
-                L($"זיכרון: {ok}GB" + (ok < installed ? $"  (מותקנים {installed}GB!)" : ""), ok < installed ? Theme.H("#D97706") : (Color?)null);
+                L(ok < installed ? $"זיכרון: מזוהים רק {ok}GB מתוך {installed}GB מותקנים" : $"זיכרון: {ok}GB", ok < installed ? Theme.H("#D97706") : (Color?)null);
                 if (ok < installed) foreach (var s in D.slots.Where(s => s.part != null && s.part.D.type == "ram" && s.part.broken)) W.See(s.slot);
                 L("כרטיס מסך: " + (D.Part("gpu")?.D.name ?? (cpu?.D.igpu > 0 ? "גרפיקה מובנית" : "-")));
-                L("אחסון: " + string.Join(", ", D.AllParts().Where(p => Rules.IsStorage(p.D.type) && !p.broken).Select(p => p.D.name)) + $" ({Rules.StorageGb(D)}GB)");
+                L($"אחסון: {UI.Size(Rules.StorageGb(D))} בסך הכול");
+                foreach (var dp in D.AllParts().Where(p => Rules.IsStorage(p.D.type) && !p.broken)) L("כונן: " + dp.D.name, Theme.MutedDark);
                 var psu = D.Part("psu"); int need = Rules.Watts(D);
                 L($"ספק כוח: {psu?.D.psu ?? 0}W · צריכה משוערת {need}W", psu != null && psu.D.psu < need ? Theme.RedDark : (Color?)null);
                 L("מערכת הפעלה: " + (D.os ? (D.virus ? "מותקנת · איטית מאוד" : "מותקנת") : "לא מותקנת"));
@@ -247,7 +248,7 @@ namespace Hamaabada
 
         void Stress()
         {
-            Line("מבחן עומס: 10 דקות של עומס מלא (מואץ)", 0, 34);
+            Line("מבחן עומס: 10 דקות של עומס מלא, בהילוך מהיר", 0, 34);
             var rowR = UI.Rect("rings", view).Place(new Vector2(0, .25f), new Vector2(1, .85f));
             UI.HList(rowR, 80, 0, TextAnchor.MiddleCenter);
             RTLTextMeshPro Ring(string name, out Image fill)
@@ -298,7 +299,7 @@ namespace Hamaabada
 
         void Bench()
         {
-            Line("מבחן ביצועים \"3D-מעבדה\"", 0, 36);
+            Line("מבחן ביצועים בתלת-ממד", 0, 36);
             var bar = Progress(120, out var lab);
             var score = UI.Txt(view, "", 110, Theme.TealDim, TextAlignmentOptions.Center, true); score.rectTransform.Place(new Vector2(0, .2f), new Vector2(1, .55f));
             W.stressT = 0;

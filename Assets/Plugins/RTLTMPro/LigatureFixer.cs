@@ -97,16 +97,27 @@ namespace RTLTMPro
 
                 if (Char32Utils.IsPunctuation(characterAtThisIndex) || Char32Utils.IsSymbol(characterAtThisIndex))
                 {
+                    // Hamaabada: in a right-to-left sentence a bracket belongs to the sentence, not to the Latin word or number
+                    // next to it, unless it sits inside a Latin phrase ("f(x)"). The original kept "(6 ברגים)" and "(CPU_FAN)"
+                    // brackets glued to the left-to-right run, on the wrong side and unmirrored.
                     if (MirroredCharsSet.Contains((char)characterAtThisIndex))
                     {
-                        // IsRTLCharacter returns false for null
-                        bool isAfterRTLCharacter = Char32Utils.IsRTLCharacter(previousCharacter);
-                        bool isBeforeRTLCharacter = Char32Utils.IsRTLCharacter(nextCharacter);
-
-                        if (isAfterRTLCharacter || isBeforeRTLCharacter)
+                        bool prevLtr = Char32Utils.IsEnglishLetter(previousCharacter) || Char32Utils.IsNumber(previousCharacter, preserveNumbers, farsi);
+                        bool nextLtr = Char32Utils.IsEnglishLetter(nextCharacter) || Char32Utils.IsNumber(nextCharacter, preserveNumbers, farsi);
+                        if (!(prevLtr && nextLtr))
                         {
-                            characterAtThisIndex = MirroredCharsMap[(char)characterAtThisIndex];
+                            FlushBufferToOutput(LtrTextHolder, output);
+                            output.Append(MirroredCharsMap[(char)characterAtThisIndex]);
+                            continue;
                         }
+                    }
+
+                    // Hamaabada: "ה-BIOS", "ל-16GB": punctuation right after a Hebrew letter stays with the Hebrew side.
+                    if (isInMiddle && Char32Utils.IsRTLCharacter(previousCharacter) && !Char32Utils.IsWhiteSpace(nextCharacter) && !Char32Utils.IsRTLCharacter(nextCharacter))
+                    {
+                        FlushBufferToOutput(LtrTextHolder, output);
+                        output.Append(characterAtThisIndex);
+                        continue;
                     }
 
                     if (isInMiddle)

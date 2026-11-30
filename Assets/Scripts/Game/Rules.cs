@@ -168,7 +168,7 @@ namespace Hamaabada
                 case "mb":
                 {
                     var cpu = d.Part("cpu")?.D;
-                    if (cpu != null && cpu.socket != def.socket) { why = $"המעבד שבמחשב ({cpu.socket}) לא מתאים ללוח ({def.socket})"; return false; }
+                    if (cpu != null && cpu.socket != def.socket) { why = $"המעבד שבמחשב בתושבת {cpu.socket} והלוח בתושבת {def.socket}"; return false; }
                     break;
                 }
             }

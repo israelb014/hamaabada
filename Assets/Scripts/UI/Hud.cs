@@ -327,7 +327,9 @@ namespace Hamaabada
                     // small targets (a screw, a plug) get a bright pulse; a whole part or device only a soft rim, so it keeps its own colours
                     float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5);
                     bool big = Step.kind is StepKind.HoldTool or StepKind.Remove or StepKind.Measure or StepKind.DoorOpen or StepKind.DoorClose or StepKind.Install;
-                    DeviceView.DrawHighlight(g, new Color(1f, .62f, .2f, .55f + .45f * pulse), big ? .02f + .05f * pulse : .12f + .25f * pulse, Step.kind is StepKind.HoldTool or StepKind.Remove or StepKind.Measure);
+                    // "clean the whole device" has no single target: the text says it, nothing is painted
+                    if (!(Step.kind == StepKind.HoldTool && Step.slot == null))
+                        DeviceView.DrawHighlight(g, new Color(1f, .62f, .2f, big ? .35f + .35f * pulse : .55f + .45f * pulse), big ? 0f : .12f + .25f * pulse, false, big ? 6f : 2.5f);
                 }
             }
             if (flash && flashT > 0) { flashT -= Time.unscaledDeltaTime; DeviceView.DrawHighlight(flash, new Color(1, .25f, .25f, Mathf.Clamp01(flashT)), .45f * Mathf.Abs(Mathf.Sin(flashT * 9)), true); }

@@ -86,7 +86,7 @@ namespace Hamaabada
         public bool Spend(int amount)
         {
             if (S.free) return true;
-            if (S.money < amount) { Say($"אין מספיק כסף (חסרים {UI.Money(amount - S.money)})"); return false; }
+            if (S.money < amount) { Say($"אין מספיק כסף: חסרים {UI.Money(amount - S.money)}"); return false; }
             S.money -= amount; S.todayExpense += amount; S.AddStat("spent", amount); Notify(); return true;
         }
 

@@ -81,7 +81,19 @@ namespace Hamaabada
             ApplyDust();
             SetPower(Powered);
             ApplyFlip();
+            HideInside();
             if (GhostPart != null) ShowGhosts(GhostPart);
+        }
+
+        /// A phone with its screen shut shows nothing of its inside (thin parts and plugs would poke through the glass).
+        void HideInside()
+        {
+            if (State.D.cat != Cat.Phone) return;
+            var sc = State.S("screen");
+            if (sc.part == null || sc.opened) return;
+            foreach (var kv in parts) if (kv.Key != "screen" && kv.Key != "back" && kv.Value) kv.Value.SetActive(false);
+            foreach (var e in extras) if (e && (e.name.StartsWith("dyn_plug") || e.name.StartsWith("dyn_cable") || e.name.StartsWith("dyn_paste"))) e.SetActive(false);
+            foreach (var t in latchTs.Values) if (t) t.gameObject.SetActive(false);
         }
 
         // ------------------------------------------------------------ doors
@@ -829,11 +841,11 @@ namespace Hamaabada
 
         // ------------------------------------------------------------ highlight
         static readonly MaterialPropertyBlock hl = new();
-        public static void DrawHighlight(GameObject g, Color c, float fill = .08f, bool deep = false)
+        public static void DrawHighlight(GameObject g, Color c, float fill = .08f, bool deep = false, float power = 2.5f)
         {
             if (!g) return;
             var m = Rim;
-            hl.SetColor("_Color", c); hl.SetFloat("_Fill", fill);
+            hl.SetColor("_Color", c); hl.SetFloat("_Fill", fill); hl.SetFloat("_Power", power);
             var own = g.GetComponent<Pick>();
             foreach (var mf in g.GetComponentsInChildren<MeshFilter>())
             {

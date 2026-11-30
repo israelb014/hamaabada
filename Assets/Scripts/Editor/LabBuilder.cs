@@ -176,9 +176,9 @@ namespace Hamaabada.EditorTools
             Place("tool_compressor", new Vector3(-1.05f, 0, 1.0f), 25, 1, Group("UPG_air", u));
             var air = Place("tool_airduster", new Vector3(-.5f, .763f, 1.2f), 0, 1, Group("UPG_air_can", u));
             Place("tool_thermalcam", new Vector3(.15f, 1.69f, 1.17f), 200, 1, Group("UPG_thermal", u));
-            Place("tool_multimeter", new Vector3(-.33f, .763f, 1.22f), 160, 1, Group("UPG_meter", u));
+            Place("tool_multimeter", new Vector3(-.33f, .763f, 1.2f), -12, 1, Group("UPG_meter", u));
             Place("tool_postcard", new Vector3(.2f, .763f, 1.22f), 30, 1, Group("UPG_post", u));
-            Place("tool_solder", new Vector3(-.7f, .763f, 1.2f), 200, 1, Group("UPG_solder", u));
+            Place("tool_solder", new Vector3(-.7f, .763f, 1.18f), 14, 1, Group("UPG_solder", u));
             Place("tool_heatgun", new Vector3(.9f, .763f, 1.12f), 160, 1, Group("UPG_heatgun", u));
             var sh = Group("UPG_shelves", u);
             Place("steel_frame_shelves_01", new Vector3(-3.5f, 0, -.6f), 90, 1, sh);
