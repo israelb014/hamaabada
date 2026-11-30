@@ -689,7 +689,7 @@ namespace Hamaabada
     {
         public override void Build()
         {
-            var b = Frame("בחר מכשיר להרכבה", new Vector2(1300, 520));
+            var b = Frame("בחר מכשיר להרכבה", new Vector2(1300, 380));
             var h = UI.HList(b, 16, 0, TextAnchor.MiddleCenter); h.childForceExpandHeight = true; h.childForceExpandWidth = true;
             foreach (var (id, name, icon, empty) in new[] { ("pc", "מארז ריק", "chip", true), ("pc", "מחשב מוכן", "monitor", false), ("laptop", "מחשב נייד", "monitor", false), ("pb5", "PlayBox 5", "box", false), ("xs", "XStation", "box", false), ("pad", "בקר משחק", "box", false), ("galaxi", "Galaxi S23", "phone", false), ("aphone", "aPhone 14", "phone", false) })
             {

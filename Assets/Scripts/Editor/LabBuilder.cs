@@ -187,7 +187,7 @@ namespace Hamaabada.EditorTools
             var d1 = Group("UPG_decor1", u);
             Place("potted_plant_04", new Vector3(2.0f, .76f, 1.12f), 0, 1, d1);
             Place("standing_picture_frame_01", new Vector3(-.75f, 1.69f, 1.17f), 190, 1, d1);
-            Place("wooden_bookshelf_worn", new Vector3(3.5f, 0, 1.1f), 180, 1, d1);
+            Place("wooden_bookshelf_worn", new Vector3(3.72f, 0, -3.3f), 270, 1, d1);   // by the right wall near the door: beside bench 2 it stood between the camera and the device
             var d2 = Group("UPG_decor2", u);
             var neon = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(neon.GetComponent<Collider>());
             neon.name = "NeonSign"; neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.3f, 1.334f); neon.transform.localScale = new Vector3(1.5f, .47f, 1);

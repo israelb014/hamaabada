@@ -318,7 +318,11 @@ namespace Hamaabada
             string tip = hov && play ? Interact.Describe(hov) : Hint.Current;
             UIRoot.I.Tip(tip, Input.mousePosition);
             // highlights
-            if (hov && play) DeviceView.DrawHighlight(hov.gameObject, hov.kind == PickKind.Ghost ? (hov.sub == null ? new Color(.3f, 1f, .5f) : Theme.Red) : Theme.Teal, hov.kind == PickKind.Ghost ? .35f : .1f);
+            if (hov && play)
+            {
+                bool wide = hov.kind is PickKind.Device or PickKind.Door;   // a whole case or panel: outline only, never a tint
+                DeviceView.DrawHighlight(hov.gameObject, hov.kind == PickKind.Ghost ? (hov.sub == null ? new Color(.3f, 1f, .5f) : Theme.Red) : Theme.Teal, hov.kind == PickKind.Ghost ? .35f : wide ? 0f : .1f, false, wide ? 6f : 2.5f);
+            }
             if (play && Step != null && W.View && App.I.Settings.assistant && W.holding == null)
             {
                 var g = W.View.Target(Step);
