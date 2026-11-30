@@ -143,7 +143,7 @@ namespace Hamaabada
     {
         public static readonly string[] PcNames = { "נמוכה", "בינונית", "גבוהה", "אולטרה" };
         public static readonly string[] MobileNames = { "נמוכה", "בינונית", "גבוהה" };
-        public static bool Mobile => Application.isMobilePlatform || Environment.GetCommandLineArgs() is var a && Array.IndexOf(a, "-mobiletiers") >= 0;
+        public static bool Mobile => Application.isMobilePlatform || Probe.Has("-mobiletiers");
 
         /// First-launch choice from the hardware: RAM, GPU memory and GPU family.
         public static int Detect(int ramMb, int gpuMb, string gpuName, int cores)

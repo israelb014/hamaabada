@@ -24,7 +24,7 @@ namespace Hamaabada
 
         void Start()
         {
-            dir = Arg("-captureDir", Path.Combine(Directory.GetCurrentDirectory(), "verification"));
+            dir = Arg("-captureDir", Application.isMobilePlatform ? Path.Combine(Application.persistentDataPath, "verification") : Path.Combine(Directory.GetCurrentDirectory(), "verification"));
             Application.logMessageReceived += (msg, stack, type) =>
             {
                 if (type is LogType.Exception or LogType.Error or LogType.Assert) errors.Add(type + ": " + msg + (type == LogType.Exception ? " @ " + stack.Split('\n').FirstOrDefault() : ""));
@@ -45,6 +45,7 @@ namespace Hamaabada
         IEnumerator Run(IEnumerator body)
         {
             Directory.CreateDirectory(dir);
+            if (Application.isMobilePlatform) { try { File.Delete(Path.Combine(Application.persistentDataPath, "args.txt")); } catch { } }   // one run per pushed file
             Log($"version {Application.version} platform {Application.platform} gpu {SystemInfo.graphicsDeviceName} quality {QualityTier.Current} screen {Screen.width}x{Screen.height} phoneui {UI.Phone} boot {App.BootSeconds:0.00}s");
             yield return new WaitForSeconds(1.5f);
             // nested coroutines run inline, so an exception anywhere ends the test instead of hanging it

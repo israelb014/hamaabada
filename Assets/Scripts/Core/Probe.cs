@@ -11,8 +11,21 @@ namespace Hamaabada
     /// Measurements taken on the real player for the audits: frame-to-frame flicker, frame rate and screen luminance.
     public static class Probe
     {
-        public static bool Has(string name) => Environment.GetCommandLineArgs().Contains(name);
-        public static string Arg(string name, string def = null) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : def; }
+        static string[] args;
+        /// Command-line arguments, plus the words in <persistentDataPath>/args.txt when that file exists
+        /// (the way test flags reach the Android build: adb pushes the file before launching).
+        public static string[] Args
+        {
+            get
+            {
+                if (args != null) return args;
+                var list = new List<string>(Environment.GetCommandLineArgs());
+                try { var f = Path.Combine(Application.persistentDataPath, "args.txt"); if (File.Exists(f)) list.AddRange(File.ReadAllText(f).Split(new[] { ' ', '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries)); } catch { }
+                return args = list.ToArray();
+            }
+        }
+        public static bool Has(string name) => Args.Contains(name);
+        public static string Arg(string name, string def = null) { var a = Args; int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : def; }
 
         public class FlickerResult { public float mean, p99, max, globalMax, lum; public int frames, worstX, worstY; public float fps; }
 

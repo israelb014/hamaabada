@@ -21,17 +21,17 @@ namespace Hamaabada
         public static readonly List<Kind> kinds = new()
         {
             // desktops
-            new Kind { id = "pc_clean", cat = Cat.Desktop, labor = 180, xp = 40, clear = true, faults = new[] { "dust", "paste:cooler" },
+            new Kind { id = "pc_clean", cat = Cat.Desktop, labor = 200, xp = 40, clear = true, faults = new[] { "dust", "paste:cooler" },
                 texts = new[] { "היי, תנקה לי את המחשב מאבק ותחליף משחה תרמית? הוא מרעיש נורא", "אפשר טיפול תקופתי למחשב? ניקוי אבק והחלפת משחה" } },
-            new Kind { id = "pc_overheat", cat = Cat.Desktop, labor = 220, xp = 55, faults = new[] { "dust", "paste:cooler" },
+            new Kind { id = "pc_overheat", cat = Cat.Desktop, labor = 240, xp = 55, faults = new[] { "dust", "paste:cooler" },
                 texts = new[] { "המחשב נכבה אחרי עשר דקות של משחק", "המאוורר מרעיש כמו מטוס והמחשב נכבה לבד באמצע עבודה", "המחשב נהיה רותח ונכבה. מה קורה איתו?" } },
             new Kind { id = "pc_ram", cat = Cat.Desktop, labor = 160, xp = 50, faults = new[] { "broken:ram_0" },
                 texts = new[] { "המחשב קורס עם מסך כחול כמה פעמים ביום", "המחשב נהיה איטי, ואני רואה שיש פחות זיכרון ממה שקניתי" } },
-            new Kind { id = "pc_psu", cat = Cat.Desktop, labor = 170, xp = 50, faults = new[] { "broken:psu" },
+            new Kind { id = "pc_psu", cat = Cat.Desktop, labor = 200, xp = 50, faults = new[] { "broken:psu" },
                 texts = new[] { "לחצתי על כפתור ההדלקה ושום דבר לא קורה", "היה ריח של שרוף ומאז המחשב לא נדלק בכלל" } },
             new Kind { id = "pc_gpu", cat = Cat.Desktop, labor = 200, xp = 60, level = 2, faults = new[] { "broken:gpu" },
                 texts = new[] { "היו פסים על המסך ועכשיו אין תמונה בכלל", "המחשב דולק, המאווררים עובדים, אבל המסך כותב 'אין אות'" } },
-            new Kind { id = "pc_ssd", cat = Cat.Desktop, labor = 190, xp = 55, faults = new[] { "broken:ssd", "noos" },
+            new Kind { id = "pc_ssd", cat = Cat.Desktop, labor = 220, xp = 55, faults = new[] { "broken:ssd", "noos" },
                 texts = new[] { "כתוב לי 'לא נמצא התקן אתחול', ואין לי גיבוי. תחליף כונן ותתקין מערכת", "המחשב לא מוצא את הכונן. צריך כונן חדש ומערכת הפעלה" } },
             new Kind { id = "pc_virus", cat = Cat.Desktop, labor = 120, xp = 35, clear = false, faults = new[] { "virus" },
                 texts = new[] { "המחשב איטי נורא וקופצות לי פרסומות כל הזמן", "הבן שלי הוריד משהו ומאז המחשב מלא חלונות מוזרים" } },
@@ -43,25 +43,25 @@ namespace Hamaabada
                 texts = new[] { "נגמר לי המקום. תוסיף כונן כך שיהיו לפחות 1.5TB בסך הכל", "צריך עוד מקום למשחקים, לפחות 1.5TB ביחד" } },
             new Kind { id = "pc_gpuup", cat = Cat.Desktop, labor = 250, xp = 70, level = 2, clear = true, faults = new[] { "gpu:75" },
                 texts = new[] { "רוצה כרטיס מסך חזק לגיימינג, משהו ברמה של RTZ 4070 ומעלה", "תשדרג לי את כרטיס המסך, המשחקים החדשים לא רצים" } },
-            new Kind { id = "pc_fan", cat = Cat.Desktop, labor = 140, xp = 40, faults = new[] { "broken:fan_f0" },
+            new Kind { id = "pc_fan", cat = Cat.Desktop, labor = 160, xp = 40, faults = new[] { "broken:fan_f0" },
                 texts = new[] { "יש רעש של שקשוק מהמחשב ומאוורר אחד לא מסתובב", "אחד המאווררים מקדימה תקוע" } },
-            new Kind { id = "pc_mb", cat = Cat.Desktop, labor = 320, xp = 90, level = 3, faults = new[] { "broken:mb" },
+            new Kind { id = "pc_mb", cat = Cat.Desktop, labor = 480, xp = 90, level = 3, faults = new[] { "broken:mb" },
                 texts = new[] { "המאווררים מסתובבים אבל אין תמונה ואין שום צפצוף", "המחשב 'דולק' אבל לא עושה כלום" } },
             // laptops
             new Kind { id = "lap_bat", cat = Cat.Laptop, labor = 140, xp = 50, level = 3, clear = true, faults = new[] { "broken:battery" },
                 texts = new[] { "הלפטופ לא מחזיק סוללה בכלל, רק על חשמל. תחליף לי סוללה", "הסוללה של המחשב הנייד מתה" } },
-            new Kind { id = "lap_kb", cat = Cat.Laptop, labor = 160, xp = 55, level = 3, faults = new[] { "broken:keyboard" },
+            new Kind { id = "lap_kb", cat = Cat.Laptop, labor = 180, xp = 55, level = 3, faults = new[] { "broken:keyboard" },
                 texts = new[] { "שפכתי קפה על המקלדת וחצי מהמקשים לא עובדים", "כמה מקשים במקלדת הפסיקו לעבוד" } },
             new Kind { id = "lap_screen", cat = Cat.Laptop, labor = 200, xp = 60, level = 3, clear = true, faults = new[] { "broken:screen" },
                 texts = new[] { "הלפטופ נפל והמסך נסדק", "יש סדק גדול במסך של המחשב הנייד" } },
-            new Kind { id = "lap_heat", cat = Cat.Laptop, labor = 170, xp = 55, level = 3, faults = new[] { "dust", "paste:fan" },
+            new Kind { id = "lap_heat", cat = Cat.Laptop, labor = 200, xp = 55, level = 3, faults = new[] { "dust", "paste:fan" },
                 texts = new[] { "הלפטופ רותח והמאוורר מרעיש כל הזמן", "המחשב הנייד נכבה כשאני משחק" } },
             new Kind { id = "lap_up", cat = Cat.Laptop, labor = 120, xp = 45, level = 3, clear = true, faults = new[] { "ram:16" },
                 texts = new[] { "הלפטופ איטי, תשדרג לי זיכרון ל-16GB לפחות", "צריך יותר זיכרון בלפטופ, לפחות 16GB" } },
             new Kind { id = "lap_ssd", cat = Cat.Laptop, labor = 160, xp = 55, level = 4, faults = new[] { "broken:ssd", "noos" },
                 texts = new[] { "המחשב הנייד כותב שאין כונן", "הלפטופ לא עולה, מסך שחור עם הודעה באנגלית" } },
             // consoles and controllers
-            new Kind { id = "con_heat", cat = Cat.Console, labor = 180, xp = 60, level = 5, faults = new[] { "dust", "paste:heatsink" },
+            new Kind { id = "con_heat", cat = Cat.Console, labor = 210, xp = 60, level = 5, faults = new[] { "dust", "paste:heatsink" },
                 texts = new[] { "הקונסולה נכבית באמצע משחק ומרעישה מאוד", "הפלייבוקס של הילדים רותח ונכבה" } },
             new Kind { id = "con_fan", cat = Cat.Console, labor = 170, xp = 55, level = 5, faults = new[] { "broken:fan" },
                 texts = new[] { "המאוורר של הקונסולה עושה רעש של שקשוק ואז היא נכבית", "יש רעש גירוד מהקונסולה" } },
@@ -78,11 +78,11 @@ namespace Hamaabada
                 texts = new[] { "הטלפון נפל והמסך מנופץ", "המסך סדוק ולא מגיב למגע בצד" } },
             new Kind { id = "ph_bat", cat = Cat.Phone, labor = 160, xp = 55, level = 7, clear = true, faults = new[] { "broken:battery" },
                 texts = new[] { "הסוללה נגמרת תוך שעתיים והטלפון קצת התנפח", "תחליף לי סוללה בטלפון בבקשה" } },
-            new Kind { id = "ph_port", cat = Cat.Phone, labor = 150, xp = 55, level = 7, faults = new[] { "broken:port" },
+            new Kind { id = "ph_port", cat = Cat.Phone, labor = 180, xp = 55, level = 7, faults = new[] { "broken:port" },
                 texts = new[] { "הטלפון לא נטען, צריך להזיז את הכבל כדי שיתפוס", "הטלפון לא נטען בכלל" } },
             new Kind { id = "ph_back", cat = Cat.Phone, labor = 120, xp = 45, level = 7, clear = true, faults = new[] { "broken:back" },
                 texts = new[] { "הזכוכית מאחורה נשברה", "נפל לי הטלפון על הגב והזכוכית האחורית התנפצה" } },
-            new Kind { id = "ph_cam", cat = Cat.Phone, labor = 170, xp = 55, level = 8, faults = new[] { "broken:camera" },
+            new Kind { id = "ph_cam", cat = Cat.Phone, labor = 190, xp = 55, level = 8, faults = new[] { "broken:camera" },
                 texts = new[] { "המצלמה מצלמת מטושטש ולפעמים רק שחור", "המצלמה הראשית לא עובדת" } },
         };
 
@@ -201,7 +201,15 @@ namespace Hamaabada
                     case "paste": d.SetPaste(p[1], 2); j.faults.Add(f); partsCost += 35; break;
                     case "noos": d.os = false; j.faults.Add(f); break;
                     case "virus": d.virus = true; j.faults.Add(f); break;
-                    case "ram": j.faults.Add(f); partsCost += cat == Cat.Laptop ? 210 : 480; break;
+                    case "ram":
+                    {
+                        // the machine arrives with less memory than the customer wants
+                        int want = int.Parse(p[1]);
+                        if (cat == Cat.Laptop) { var r1 = d.S("ram_1"); if (r1.part != null) r1.part = null; d.S("ram_0").part.def = "lap_ram8"; }
+                        else foreach (var rs in new[] { "ram_0", "ram_2" }) { var rp = d.Part(rs); if (rp != null && rp.D.gb * 2 >= want) rp.def = rp.D.ramType == "DDR5" ? "ram_d5_16" : "ram_d4_8"; }
+                        if (cat != Cat.Laptop && Rules.RamGb(d) >= want) { var r2 = d.S("ram_2"); r2.part = null; }
+                        j.faults.Add(f); partsCost += cat == Cat.Laptop ? 210 : 480; break;
+                    }
                     case "storage": j.faults.Add(f); partsCost += 420; break;
                     case "gpu": j.faults.Add(f); partsCost += 2450; break;
                 }

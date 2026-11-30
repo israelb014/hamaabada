@@ -25,7 +25,7 @@ namespace Hamaabada
         public static float BootSeconds;   // launch to main menu, for the audits
 
         static string SettingsPath => Path.Combine(Application.persistentDataPath, "settings.json");
-        public static bool TestRun => System.Environment.GetCommandLineArgs().Any(a => a is "-testflow" or "-shots" or "-tiertest" or "-flicker" or "-audit" or "-bot" or "-perf" or "-strings");
+        public static bool TestRun => Probe.Args.Any(a => a is "-testflow" or "-shots" or "-tiertest" or "-flicker" or "-audit" or "-bot" or "-perf" or "-strings");
 
         void Awake()
         {
@@ -33,6 +33,7 @@ namespace Hamaabada
             try { if (File.Exists(SettingsPath)) Settings = JsonUtility.FromJson<Settings>(File.ReadAllText(SettingsPath)) ?? new Settings(); } catch { Settings = new Settings(); }
             if (Settings.brightness <= 0 && Settings.ambience <= 0) { Settings.brightness = .5f; Settings.ambience = .6f; Settings.assistant = true; Settings.autoFocus = true; Settings.haptics = true; Settings.uiScale = 1; }   // file from 1.0.0
             if (Settings.quality < 0) { Settings.quality = QualityTier.Auto(); SaveSettings(); Debug.Log($"QUALITY auto tier {Settings.quality} (ram {SystemInfo.systemMemorySize}MB, gpu {SystemInfo.graphicsDeviceName} {SystemInfo.graphicsMemorySize}MB)"); }
+            if (Probe.Has("-tier")) Settings.quality = int.Parse(Probe.Arg("-tier"));   // tests force a quality tier without saving it
             QualityTier.Apply(Settings.quality);
             if (!Application.isMobilePlatform && Settings.width > 0 && !TestRun) Screen.SetResolution(Settings.width, Settings.height, Settings.fullscreen);
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -49,7 +50,7 @@ namespace Hamaabada
             ToMenu();
             BootSeconds = Time.realtimeSinceStartup;
             Debug.Log($"BOOT menu ready after {BootSeconds:0.00}s");
-            if (!TestRun || System.Environment.GetCommandLineArgs().Contains("-updatecheck"))
+            if (!TestRun || Probe.Has("-updatecheck"))
                 StartCoroutine(Updater.Check(v => UIR.Confirm("יש גרסה חדשה. לעדכן?", $"גרסה {v.TrimStart('v')} זמינה להורדה. אצלך מותקנת גרסה {Application.version}", "עדכן", () => StartCoroutine(DoUpdate()), "לא עכשיו", () => { Settings.skipVersion = v; SaveSettings(); })));
             gameObject.AddComponent<SelfTest>();
         }

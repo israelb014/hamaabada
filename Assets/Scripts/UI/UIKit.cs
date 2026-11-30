@@ -29,7 +29,7 @@ namespace Hamaabada
         static readonly Dictionary<string, Sprite> sprites = new();
         public static bool Touch => Phone || (Input.touchSupported && Input.touchCount > 0);
         /// Phone layout: larger controls, compact cards. Forced on PC with -phoneui for the audits.
-        public static readonly bool Phone = Application.isMobilePlatform || Array.IndexOf(Environment.GetCommandLineArgs(), "-phoneui") >= 0;
+        public static readonly bool Phone = Application.isMobilePlatform || Probe.Has("-phoneui");
 
         public static TMP_FontAsset Bold => bold ??= Resources.Load<TMP_FontAsset>("Fonts/Rubik-700 SDF");
         public static TMP_FontAsset Heavy => heavy ??= Resources.Load<TMP_FontAsset>("Fonts/Rubik-800 SDF");

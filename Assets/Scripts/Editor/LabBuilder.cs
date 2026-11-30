@@ -160,8 +160,7 @@ namespace Hamaabada.EditorTools
             {
                 ("box_gpu", new Vector3(1.32f, .93f, .78f), new Vector3(.34f, .2f, .12f), 8), ("box_psu", new Vector3(1.36f, .9f, .98f), new Vector3(.2f, .14f, .26f), -12),
                 ("box_cpu", new Vector3(1.3f, .52f, .7f), new Vector3(.12f, .12f, .12f), 20), ("box_amb", new Vector3(1.42f, .52f, .86f), new Vector3(.12f, .12f, .12f), -6),
-                ("box_ram", new Vector3(1.3f, .5f, 1.0f), new Vector3(.2f, .08f, .1f), 30), ("box_ssd", new Vector3(-1.55f, 1.0f, 1.05f), new Vector3(.14f, .1f, .1f), 15),
-                ("box_gpu", new Vector3(-3.55f, 1.08f, .95f), new Vector3(.34f, .2f, .12f), -5), ("box_ram", new Vector3(-3.6f, 1.02f, .78f), new Vector3(.2f, .08f, .1f), 40),
+                ("box_ram", new Vector3(1.3f, .5f, 1.0f), new Vector3(.2f, .08f, .1f), 30), ("box_ssd", new Vector3(.86f, 1.74f, 1.17f), new Vector3(.14f, .1f, .1f), 15),
             };
             int bi = 0;
             foreach (var (m, p, sz, r) in boxes) { var bx = Cube("stockbox" + bi++, p, sz, "M_" + m); bx.transform.localRotation = Quaternion.Euler(0, r, 0); Retile(bx, sz); }
