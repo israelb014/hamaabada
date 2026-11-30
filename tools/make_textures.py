@@ -397,6 +397,44 @@ def extra():
 
 
 
+def polish():
+    """Art added in 1.1.0: daytime window view, the horizontal fade behind the menu and the mouse cursors."""
+    W, H = 1024, 768; img = Image.new("RGB", (W, H)); px = img.load()
+    for y in range(H):
+        t = y / H
+        for x in range(W): px[x, y] = (int(150 + 70 * t), int(195 + 45 * t), int(240 + 10 * t))
+    d = ImageDraw.Draw(img); r = random.Random(11)
+    for _ in range(9):   # soft clouds
+        cx, cy = r.randrange(W), r.randrange(40, 260); 
+        for k in range(6): d.ellipse([cx + k * 34 - 60, cy + r.randrange(-14, 14), cx + k * 34 + 60, cy + 46], fill=(250, 251, 253))
+    img = img.filter(ImageFilter.GaussianBlur(9)); d = ImageDraw.Draw(img)
+    x = -20
+    while x < W:   # low Ramla skyline: stone and plaster buildings, water tanks, a minaret and a tower
+        w = r.randrange(70, 170); h = r.randrange(150, 330); col = r.choice([(214, 204, 186), (226, 219, 205), (198, 190, 176), (232, 226, 214)])
+        d.rectangle([x, H - h, x + w, H], fill=col)
+        for wy in range(H - h + 18, H - 20, 34):
+            for wx in range(x + 12, x + w - 16, 28): d.rectangle([wx, wy, wx + 12, wy + 16], fill=(120, 150, 170) if r.random() < .8 else (70, 90, 110))
+        if r.random() < .5: d.rectangle([x + w // 2 - 9, H - h - 16, x + w // 2 + 9, H - h], fill=(240, 240, 240))
+        x += w + r.randrange(-6, 14)
+    d.rectangle([700, H - 470, 722, H - 300], fill=(222, 214, 198)); d.polygon([(694, H - 470), (728, H - 470), (711, H - 520)], fill=(150, 170, 160))
+    for _ in range(5):
+        tx = r.randrange(W); d.ellipse([tx - 46, H - 150, tx + 46, H - 40], fill=(92, 132, 84)); d.rectangle([tx - 4, H - 60, tx + 4, H], fill=(90, 70, 50))
+    img.filter(ImageFilter.GaussianBlur(1.6)).save(os.path.join(GEN, "window_day.png"))
+    # horizontal fade (opaque on the right, clear on the left)
+    S = 256; a = np.tile(np.linspace(0, 1, S) ** 1.4, (4, 1))
+    Image.fromarray(np.dstack([np.full((4, S), 255)] * 3 + [a * 255]).astype(np.uint8), "RGBA").save(os.path.join(UI, "fade_h.png"))
+    # cursors: the white line icons with a dark outline so they read on any background
+    cd = os.path.join(UI, "cursors"); os.makedirs(cd, exist_ok=True)
+    for name, icon in (("hand", "hand"), ("screw", "wrench"), ("plug", "power"), ("tool", "tools"), ("grab", "box"), ("place", "check"), ("no", "close")):
+        src = Image.open(os.path.join(UI, "icons", icon + ".png")).convert("RGBA").resize((30, 30), Image.LANCZOS)
+        al = src.getchannel("A")
+        out = Image.new("RGBA", (36, 36), (0, 0, 0, 0))
+        edge = Image.new("L", (36, 36), 0); edge.paste(al, (3, 3)); edge = edge.filter(ImageFilter.MaxFilter(5))
+        dark = Image.new("RGBA", (36, 36), (10, 20, 34, 255)); out.paste(dark, (0, 0), edge)
+        tint = {"place": (90, 235, 140), "no": (255, 100, 105)}.get(name, (255, 255, 255))
+        col = Image.new("RGBA", (30, 30), tint + (255,)); out.paste(col, (3, 3), al)
+        out.resize((32, 32), Image.LANCZOS).save(os.path.join(cd, name + ".png"))
+
 def decor():
     """Poly Haven ARM maps (AO, roughness, metal) -> Unity mask maps (metal, AO, -, smoothness); downsized to 1024."""
     import json

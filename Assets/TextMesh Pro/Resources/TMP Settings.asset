@@ -35,6 +35,7 @@ MonoBehaviour:
   m_IsTextObjectScaleStatic: 0
   m_fallbackFontAssets:
   - {fileID: 11400000, guid: 4e76a4489307296a8be81c63ace1e267, type: 2}
+  - {fileID: 11400000, guid: 0eb0b3819e59fe7f894a42b49b441f2b, type: 2}
   m_matchMaterialPreset: 1
   m_HideSubTextObjects: 0
   m_defaultSpriteAsset: {fileID: 11400000, guid: c41005c129ba4d66911b75229fd70b45, type: 2}

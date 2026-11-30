@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using UnityEngine;
 
 namespace Hamaabada
 {
@@ -8,14 +9,14 @@ namespace Hamaabada
     /// One item that can be bought, installed and owned. Brand names are parodies.
     public class PartDef
     {
-        public string id, type, name, model, shopCat;
-        public int price, level = 1;
+        public string id, type, name, model, shopCat, sub, brand;
+        public int price, level = 1, tier = 1;       // tier 1 budget .. 4 enthusiast
         public Dictionary<string, string> skin = new();
         public string socket, ramType, form, fits;   // fits: device family for device-specific parts
         public int watts, psu, gb, perf, cool, igpu;
         public float stars = 4.5f;
         public bool rgb;
-        public string Spec;   // one-line Hebrew spec shown on cards
+        public string Spec;                          // one-line Hebrew spec shown on cards
     }
 
     public enum Side { Any, Front, Back, Top, Bottom }
@@ -24,15 +25,19 @@ namespace Hamaabada
     {
         public string id, type, anchor, parent;      // parent = slot whose part carries the anchor
         public string[] blockedBy = new string[0];   // slots that must be empty (or opened, for hinge slots)
-        public string[] cables = new string[0];      // cables that must be disconnected before removal
+        public string[] cables = new string[0];      // cables plugged into this part: all must be disconnected before removal
         public Side side = Side.Any;
         public string fasten;                        // null, "heat" or "solder"
         public bool paste, electric, hinge, needsBatteryOut, optional = true;
         public string label;                         // Hebrew name of the slot
+        public int screws;                           // screws that hold the part
+        public string latch, latchLabel;             // "lever" (CPU socket), "clips" (RAM), "tabs" (battery pull tabs): closed while the part is in
+        public string cover; public int coverScrews; // something in the way of the slot: PCIe slot covers, the M.2 heatsink, a shield plate
+        public bool coverBack;                       // the cover goes back on after the part is installed (M.2 heatsink, shield)
     }
 
     public class DoorDef { public string obj, label; public int screws; public Side side = Side.Any; }
-    public class CableDef { public string id, label, from, fromConn, to, toConn; }
+    public class CableDef { public string id, label, from, fromConn, to, toConn, kind = "power"; }
 
     public class DeviceDef
     {
@@ -44,26 +49,69 @@ namespace Hamaabada
         public bool flips;                 // laptop/phone: can be turned over
         public float camDist = .75f;
         public SlotDef Slot(string id) => slots.FirstOrDefault(s => s.id == id);
+        public CableDef Cable(string id) => cables.FirstOrDefault(c => c.id == id);
     }
 
-    public class UpgradeDef { public string id, name, desc, icon; public int price, level; }
+    public class UpgradeDef { public string id, name, desc, icon, group; public int price, level; }
 
     public static class Catalog
     {
         public static readonly List<PartDef> Parts = new();
         public static readonly Dictionary<string, DeviceDef> Devices = new();
         public static readonly List<UpgradeDef> Upgrades = new();
-        public static readonly string[] ShopCats = { "מעבדים", "כרטיסי מסך", "זיכרון", "אחסון", "ספקי כוח", "לוחות אם", "קירור", "מארזים", "חלקי לפטופים", "חלקי קונסולות", "חלקי טלפונים" };
+        public static readonly string[] ShopCats = { "מעבדים", "לוחות אם", "זיכרון", "כרטיסי מסך", "אחסון", "ספקי כוח", "קירור", "מארזים", "חלקי לפטופים", "חלקי קונסולות", "חלקי טלפונים" };
 
-        public static PartDef Part(string id) => Parts.FirstOrDefault(p => p.id == id);
+        static readonly Dictionary<string, PartDef> byId = new();
+        public static PartDef Part(string id) => id != null && byId.TryGetValue(id, out var p) ? p : null;
 
-        static PartDef P(string id, string type, string name, string model, string cat, int price, int level = 1)
+        /// What a part type is, in one line, for the build assistant and the part cards.
+        public static readonly Dictionary<string, (string name, string what)> Types = new()
         {
-            var p = new PartDef { id = id, type = type, name = name, model = model, shopCat = cat, price = price, level = level };
-            Parts.Add(p); return p;
+            { "cpu", ("מעבד", "המוח של המחשב. יושב בתושבת שבלוח האם, לפי המשולש המוזהב בפינה.") },
+            { "mb", ("לוח אם", "הלוח שמחבר את כל הרכיבים. מוברג למארז על גבי עמודוני פליז.") },
+            { "cooler", ("קירור מעבד", "גוף קירור ומאוורר שיושבים על המעבד, עם משחה תרמית ביניהם.") },
+            { "ram", ("זיכרון RAM", "מקלות זיכרון. נכנסים לחריצים ליד המעבד עד שהתפסים ננעלים.") },
+            { "gpu", ("כרטיס מסך", "מייצר את התמונה. נכנס לחריץ PCIe הארוך ומוברג לגב המארז.") },
+            { "m2", ("כונן M.2", "כונן SSD מהיר בצורת מקל. נכנס באלכסון לחריץ ומוברג בקצה.") },
+            { "ssd", ("כונן SSD", "כונן 2.5 אינץ'. מוברג למגש וצריך כבל נתונים וכבל חשמל.") },
+            { "hdd", ("כונן קשיח", "כונן מכני 3.5 אינץ'. הרבה מקום בזול, אבל איטי.") },
+            { "psu", ("ספק כוח", "מספק חשמל לכל הרכיבים. מוברג לגב המארז מבפנים.") },
+            { "fan", ("מאוורר מארז", "מזרים אוויר דרך המארז. מוברג בארבע פינות ומתחבר ללוח האם.") },
+            { "laptop_battery", ("סוללת מחשב נייד", "מנתקים אותה ראשונה, לפני שנוגעים בכל רכיב אחר.") },
+            { "laptop_ram", ("זיכרון SO-DIMM", "זיכרון קטן למחשב נייד. מוחזק בשני תפסי מתכת בצדדים.") },
+            { "laptop_fan", ("מאוורר וקירור", "מאוורר עם צינור חום שיושב על המעבד. צריך משחה תרמית.") },
+            { "laptop_keyboard", ("מקלדת", "מחוברת ללוח בכבל שטוח עדין.") },
+            { "laptop_screen", ("מסך", "פאנל המסך. מוברג למכסה ומחובר בכבל תצוגה.") },
+            { "laptop_wifi", ("כרטיס אלחוטי", "כרטיס Wi-Fi קטן עם שני כבלי אנטנה.") },
+            { "laptop_dc", ("שקע טעינה", "השקע שאליו מתחבר המטען. מחובר ללוח בכבל קצר.") },
+            { "console_fan", ("מאוורר קונסולה", "מאוורר גדול ששואב אוויר דרך גוף הקירור.") },
+            { "console_heatsink", ("גוף קירור", "יושב על השבב הראשי עם משחה תרמית.") },
+            { "hdmi_port", ("שקע HDMI", "מולחם ללוח. מוציאים ומחזירים עם מלחם.") },
+            { "console_psu", ("ספק כוח פנימי", "ממיר את החשמל מהקיר למתח של הקונסולה.") },
+            { "console_drive", ("כונן דיסקים", "קורא את דיסקי המשחקים. מחובר בכבל שטוח וכבל חשמל.") },
+            { "stick_module", ("מודול סטיק", "הג'ויסטיק האנלוגי. מולחם ללוח הבקר.") },
+            { "pad_battery", ("סוללת בקר", "סוללה נטענת קטנה עם מחבר.") },
+            { "phone_screen", ("מסך טלפון", "מודבק למסגרת. מחממים, פותחים בזהירות ומנתקים את הכבל הגמיש.") },
+            { "phone_shield", ("לוחית מגן", "לוחית מתכת שמכסה את המחברים. חמישה ברגים זעירים.") },
+            { "phone_battery", ("סוללת טלפון", "מודבקת בפסי דבק. קודם מנתקים את המחבר, אחר כך מושכים את הפסים.") },
+            { "phone_port", ("שקע טעינה", "לוחית קטנה עם שקע USB-C ומיקרופון.") },
+            { "phone_camera", ("מצלמה", "מודול המצלמה הראשית עם כבל גמיש.") },
+            { "phone_back", ("זכוכית אחורית", "מודבקת. מחממים ומרימים.") },
+            { "phone_speaker", ("רמקול", "הרמקול התחתון, מוברג ליד שקע הטעינה.") },
+            { "phone_vib", ("מנוע רטט", "מנוע קטן שמרעיד את הטלפון.") },
+            { "paste", ("משחה תרמית", "ממלאת את הרווח בין המעבד לקירור. טיפה בגודל אפונה מספיקה.") },
+        };
+        public static string TypeName(string type) => Types.TryGetValue(type, out var t) ? t.name : type;
+
+        static PartDef P(string id, string type, string name, string model, string cat, int price, int level = 1, int tier = 1)
+        {
+            var p = new PartDef { id = id, type = type, name = name, model = model, shopCat = cat, price = price, level = level, tier = tier, brand = name.Split(' ')[0] };
+            Parts.Add(p); byId[id] = p; return p;
         }
         static PartDef Skin(this PartDef p, params string[] kv) { for (int i = 0; i + 1 < kv.Length; i += 2) p.skin[kv[i]] = kv[i + 1]; return p; }
         static PartDef S(this PartDef p, string spec, float stars = 4.5f) { p.Spec = spec; p.stars = stars; return p; }
+        static PartDef Sub(this PartDef p, string sub) { p.sub = sub; return p; }
+        static PartDef Set(this PartDef p, System.Action<PartDef> a) { a(p); return p; }
 
         static Catalog()
         {
@@ -132,11 +180,26 @@ namespace Hamaabada
             P("ph_back_g", "phone_back", "זכוכית אחורית ל-Galaxi S23", "phone_back", "חלקי טלפונים", 120, 7).S("כולל דבק", 4.2f).Set(c => c.fits = "galaxi");
             P("ph_back_a", "phone_back", "זכוכית אחורית ל-aPhone 14", "phone_back", "חלקי טלפונים", 150, 7).S("כולל דבק", 4.2f).Set(c => c.fits = "aphone").Skin("M_BackGlass", "M_PlasticWhite", "M_LblPhone", "L_lbl_aphone");
 
+            P("ph_shield", "phone_shield", "לוחית מגן לטלפון", "proc_phshield", "חלקי טלפונים", 30, 7).S("כולל ברגים", 4.0f).Set(c => c.fits = "phone");
+            // shop sub-category and price tier for the filters
+            foreach (var p in Parts)
+            {
+                p.sub = p.type switch
+                {
+                    "cpu" or "mb" => p.socket, "ram" => p.ramType, "gpu" => p.name.Contains("Radian") ? "AMB Radian" : "Nvidra",
+                    "ssd" => "SSD 2.5\"", "hdd" => "כונן קשיח", "m2" => "M.2 NVMe", "psu" => p.psu < 700 ? "עד 600W" : "750W ומעלה",
+                    "cooler" => "קירור מעבד", "fan" => "מאווררי מארז", "paste" => "משחה תרמית", "case" => "מארזים",
+                    "laptop_battery" or "phone_battery" => "סוללות", "laptop_ram" => "זיכרון", "laptop_fan" or "console_fan" or "console_heatsink" => "קירור",
+                    "laptop_keyboard" => "מקלדות", "laptop_screen" or "phone_screen" => "מסכים", "hdmi_port" or "phone_port" => "שקעים", "stick_module" => "בקרים",
+                    "phone_camera" => "מצלמות", _ => "גב ומגנים"
+                };
+                var same = Parts.Where(x => x.type == p.type).OrderBy(x => x.price).ToList();
+                p.tier = same.Count < 3 ? 1 + same.IndexOf(p) : 1 + Mathf.Min(3, same.IndexOf(p) * 4 / same.Count);
+            }
             BuildDevices();
             BuildUpgrades();
         }
 
-        static PartDef Set(this PartDef p, System.Action<PartDef> a) { a(p); return p; }
 
         static SlotDef Sl(DeviceDef d, string id, string type, string anchor, string label, string parent = null)
         {
@@ -146,40 +209,58 @@ namespace Hamaabada
         static SlotDef B(this SlotDef s, params string[] b) { s.blockedBy = b; return s; }
         static SlotDef Cb(this SlotDef s, params string[] c) { s.cables = c; return s; }
         static SlotDef On(this SlotDef s, Side side) { s.side = side; return s; }
+        static SlotDef Scr(this SlotDef s, int n) { s.screws = n; return s; }
+        static SlotDef Latch(this SlotDef s, string kind, string label) { s.latch = kind; s.latchLabel = label; return s; }
+        static SlotDef Cover(this SlotDef s, string label, int screws, bool back) { s.cover = label; s.coverScrews = screws; s.coverBack = back; return s; }
+        static SlotDef Req(this SlotDef s) { s.optional = false; return s; }
+        static void Cable(DeviceDef d, string id, string label, string from, string fromConn, string to, string toConn, string kind = "power") =>
+            d.cables.Add(new CableDef { id = id, label = label, from = from, fromConn = fromConn, to = to, toConn = toConn, kind = kind });
 
         static void BuildDevices()
         {
             // ---- desktop tower
-            var pc = new DeviceDef { id = "pc", name = "מחשב נייח", model = "case_tower", cat = Cat.Desktop, camDist = 1.1f, brand = "Fantex" };
-            pc.doors.Add(new DoorDef { obj = "door_side", label = "דלת צד", screws = 2 });
-            Sl(pc, "mb", "mb", "slot_mb", "לוח אם").B("cpu", "cooler", "ram_0", "ram_1", "ram_2", "ram_3", "gpu", "m2").Cb("atx", "cpu8", "sata").optional = false;
-            Sl(pc, "cpu", "cpu", "slot_cpu", "מעבד", "mb").B("cooler").optional = false;
-            var cooler = Sl(pc, "cooler", "cooler", "slot_cooler", "קירור מעבד", "mb"); cooler.paste = true; cooler.optional = false;
-            for (int i = 0; i < 4; i++) Sl(pc, "ram_" + i, "ram", "slot_ram_" + i, "זיכרון " + (i + 1), "mb");
-            Sl(pc, "gpu", "gpu", "slot_gpu", "כרטיס מסך", "mb").Cb("pcie");
-            Sl(pc, "m2", "m2", "slot_m2", "כונן M.2", "mb").B("gpu");
-            Sl(pc, "psu", "psu", "slot_psu", "ספק כוח").Cb("atx", "cpu8", "pcie", "sata").optional = false;
-            Sl(pc, "ssd", "ssd", "slot_ssd", "כונן SSD").Cb("sata");
-            Sl(pc, "hdd", "hdd", "slot_hdd", "כונן קשיח").Cb("sata");
-            Sl(pc, "fan_f0", "fan", "slot_fan_f0", "מאוורר קדמי 1");
-            Sl(pc, "fan_f1", "fan", "slot_fan_f1", "מאוורר קדמי 2");
-            Sl(pc, "fan_r", "fan", "slot_fan_r", "מאוורר אחורי");
-            pc.cables.Add(new CableDef { id = "atx", label = "כבל 24 פין ללוח האם", from = "psu", fromConn = "conn_out", to = "mb", toConn = "conn_atx" });
-            pc.cables.Add(new CableDef { id = "cpu8", label = "כבל 8 פין למעבד", from = "psu", fromConn = "conn_out", to = "mb", toConn = "conn_cpu" });
-            pc.cables.Add(new CableDef { id = "pcie", label = "כבל חשמל לכרטיס המסך", from = "psu", fromConn = "conn_out", to = "gpu", toConn = "conn_pcie" });
-            pc.cables.Add(new CableDef { id = "sata", label = "כבל SATA לכונן", from = "mb", fromConn = "conn_sata", to = "storage", toConn = "conn_data" });
+            var pc = new DeviceDef { id = "pc", name = "מחשב נייח", model = "case_tower", cat = Cat.Desktop, camDist = 1.0f, brand = "Fantex" };
+            pc.doors.Add(new DoorDef { obj = "door_side", label = "פנל צד", screws = 4 });
+            Sl(pc, "mb", "mb", "slot_mb", "לוח אם").B("cpu", "cooler", "ram_0", "ram_1", "ram_2", "ram_3", "gpu", "m2").Cb("atx", "cpu8", "fp", "sata_d_ssd", "sata_d_hdd", "fan_cpu", "fan_f0", "fan_f1", "fan_r").Scr(6).Req();
+            Sl(pc, "cpu", "cpu", "slot_cpu", "מעבד", "mb").B("cooler").Latch("lever", "ידית התושבת").Req();
+            var cooler = Sl(pc, "cooler", "cooler", "slot_cooler", "קירור מעבד", "mb").Cb("fan_cpu").Scr(4).Req(); cooler.paste = true;
+            for (int i = 0; i < 4; i++) Sl(pc, "ram_" + i, "ram", "slot_ram_" + i, "זיכרון " + (i + 1), "mb").Latch("clips", "תפסי החריץ");
+            Sl(pc, "gpu", "gpu", "slot_gpu", "כרטיס מסך", "mb").Cb("pcie").Scr(2).Cover("כיסויי החריצים בגב המארז", 2, false);
+            Sl(pc, "m2", "m2", "slot_m2", "כונן M.2", "mb").B("gpu").Scr(1).Cover("גוף הקירור של ה-M.2", 1, true);
+            Sl(pc, "psu", "psu", "slot_psu", "ספק כוח").Cb("atx", "cpu8", "pcie", "sata_p_ssd", "sata_p_hdd").Scr(4).Req();
+            Sl(pc, "ssd", "ssd", "slot_ssd", "כונן SSD").Cb("sata_d_ssd", "sata_p_ssd").Scr(2);
+            Sl(pc, "hdd", "hdd", "slot_hdd", "כונן קשיח").Cb("sata_d_hdd", "sata_p_hdd").Scr(2);
+            Sl(pc, "fan_f0", "fan", "slot_fan_f0", "מאוורר קדמי תחתון").Cb("fan_f0").Scr(4);
+            Sl(pc, "fan_f1", "fan", "slot_fan_f1", "מאוורר קדמי עליון").Cb("fan_f1").Scr(4);
+            Sl(pc, "fan_r", "fan", "slot_fan_r", "מאוורר אחורי").Cb("fan_r").Scr(4);
+            Cable(pc, "atx", "כבל 24 פין ללוח האם", "psu", "conn_out", "mb", "conn_atx");
+            Cable(pc, "cpu8", "כבל 8 פין למעבד", "psu", "conn_out", "mb", "conn_cpu");
+            Cable(pc, "pcie", "כבל חשמל לכרטיס המסך", "psu", "conn_out", "gpu", "conn_pcie");
+            Cable(pc, "sata_p_ssd", "כבל חשמל SATA לכונן ה-SSD", "psu", "conn_out", "ssd", "conn_pwr");
+            Cable(pc, "sata_d_ssd", "כבל נתונים SATA לכונן ה-SSD", "mb", "conn_sata", "ssd", "conn_data", "data");
+            Cable(pc, "sata_p_hdd", "כבל חשמל SATA לכונן הקשיח", "psu", "conn_out", "hdd", "conn_pwr");
+            Cable(pc, "sata_d_hdd", "כבל נתונים SATA לכונן הקשיח", "mb", "conn_sata1", "hdd", "conn_data", "data");
+            Cable(pc, "fan_cpu", "כבל מאוורר המעבד (CPU_FAN)", "cooler", "conn_fan", "mb", "conn_fan_cpu", "fan");
+            Cable(pc, "fan_f0", "כבל המאוורר הקדמי התחתון", "fan_f0", "conn_fan", "mb", "conn_fan1", "fan");
+            Cable(pc, "fan_f1", "כבל המאוורר הקדמי העליון", "fan_f1", "conn_fan", "mb", "conn_fan2", "fan");
+            Cable(pc, "fan_r", "כבל המאוורר האחורי", "fan_r", "conn_fan", "mb", "conn_fan3", "fan");
+            Cable(pc, "fp", "כבל כפתור ההפעלה (פנל קדמי)", "case", "conn_fp_case", "mb", "conn_fp", "data");
             Devices[pc.id] = pc;
 
             // ---- laptop
             var lap = new DeviceDef { id = "laptop", name = "מחשב נייד", model = "laptop", cat = Cat.Laptop, flips = true, camDist = .8f, brand = "Lenoro" };
             lap.doors.Add(new DoorDef { obj = "door_bottom", label = "מכסה תחתון", screws = 8, side = Side.Bottom });
-            Sl(lap, "battery", "laptop_battery", "slot_battery", "סוללה").On(Side.Bottom).optional = false;
-            Sl(lap, "ram_0", "laptop_ram", "slot_ram_0", "זיכרון עליון").On(Side.Bottom).B("battery");
-            Sl(lap, "ram_1", "laptop_ram", "slot_ram_1", "זיכרון תחתון").On(Side.Bottom).B("battery", "ram_0");
-            Sl(lap, "ssd", "m2", "slot_ssd", "כונן SSD").On(Side.Bottom).B("battery").optional = false;
-            var lf = Sl(lap, "fan", "laptop_fan", "slot_fan", "מאוורר וקירור").On(Side.Bottom).B("battery"); lf.paste = true; lf.optional = false;
-            var kb = Sl(lap, "keyboard", "laptop_keyboard", "slot_keyboard", "מקלדת").On(Side.Top); kb.needsBatteryOut = true; kb.optional = false;
-            var sc = Sl(lap, "screen", "laptop_screen", "slot_screen", "מסך").On(Side.Top); sc.needsBatteryOut = true; sc.optional = false;
+            Sl(lap, "battery", "laptop_battery", "slot_battery", "סוללה").On(Side.Bottom).Cb("batt").Scr(2).Req();
+            Sl(lap, "ram_0", "laptop_ram", "slot_ram_0", "זיכרון עליון").On(Side.Bottom).Latch("clips", "תפסי הזיכרון").electric = true;
+            Sl(lap, "ram_1", "laptop_ram", "slot_ram_1", "זיכרון תחתון").On(Side.Bottom).B("ram_0").Latch("clips", "תפסי הזיכרון").electric = true;
+            Sl(lap, "ssd", "m2", "slot_ssd", "כונן SSD").On(Side.Bottom).Scr(1).Req().electric = true;
+            var lf = Sl(lap, "fan", "laptop_fan", "slot_fan", "מאוורר וקירור").On(Side.Bottom).Cb("fan").Scr(3).Req(); lf.paste = true; lf.electric = true;
+            var kb = Sl(lap, "keyboard", "laptop_keyboard", "slot_keyboard", "מקלדת").On(Side.Top).Cb("kb").Req(); kb.needsBatteryOut = true;
+            var sc = Sl(lap, "screen", "laptop_screen", "slot_screen", "מסך").On(Side.Top).Cb("lcd").Scr(4).Req(); sc.needsBatteryOut = true;
+            Cable(lap, "batt", "מחבר הסוללה", "battery", "conn_batt", "case", "conn_batt_board");
+            Cable(lap, "fan", "כבל המאוורר", "fan", "conn_fan", "case", "conn_fan_board", "fan");
+            Cable(lap, "kb", "הכבל השטוח של המקלדת", "keyboard", "conn_kb", "case", "conn_kb_board", "flex");
+            Cable(lap, "lcd", "כבל התצוגה", "screen", "conn_lcd", "case", "conn_lcd_board", "flex");
             Devices[lap.id] = lap;
 
             // ---- consoles
@@ -187,34 +268,40 @@ namespace Hamaabada
             {
                 var c = new DeviceDef { id = id, name = name, model = model, cat = Cat.Console, camDist = .65f, brand = brand };
                 c.doors.Add(new DoorDef { obj = "door_top", label = "מעטפת עליונה", screws = 4 });
-                Sl(c, "fan", "console_fan", "slot_fan", "מאוורר").optional = false;
-                var hs = Sl(c, "heatsink", "console_heatsink", "slot_heatsink", "גוף קירור").B("fan"); hs.paste = true; hs.optional = false;
-                var h = Sl(c, "hdmi", "hdmi_port", "slot_hdmi", "שקע HDMI"); h.fasten = "solder"; h.optional = false;
-                Sl(c, "ssd", "m2", "slot_ssd", "חריץ SSD להרחבה");
+                Sl(c, "fan", "console_fan", "slot_fan", "מאוורר").Cb("fan").Scr(2).Req();
+                var hs = Sl(c, "heatsink", "console_heatsink", "slot_heatsink", "גוף קירור").B("fan").Scr(4).Req(); hs.paste = true;
+                var h = Sl(c, "hdmi", "hdmi_port", "slot_hdmi", "שקע HDMI").Req(); h.fasten = "solder";
+                Sl(c, "ssd", "m2", "slot_ssd", "חריץ SSD להרחבה").Scr(1).Cover("מכסה חריץ ה-SSD", 1, true);
+                Cable(c, "fan", "כבל המאוורר", "fan", "conn_fan", "case", "conn_fan_board", "fan");
                 Devices[id] = c;
             }
             var pad = new DeviceDef { id = "pad", name = "בקר משחק", model = "gamepad", cat = Cat.Controller, camDist = .38f, brand = "Sonyx" };
             pad.doors.Add(new DoorDef { obj = "door_top", label = "מעטפת הבקר", screws = 4 });
-            Sl(pad, "stick_l", "stick_module", "slot_stick_l", "סטיק שמאלי").optional = false;
-            Sl(pad, "stick_r", "stick_module", "slot_stick_r", "סטיק ימני").optional = false;
+            var sl = Sl(pad, "stick_l", "stick_module", "slot_stick_l", "סטיק שמאלי").Req(); sl.fasten = "solder";
+            var sr = Sl(pad, "stick_r", "stick_module", "slot_stick_r", "סטיק ימני").Req(); sr.fasten = "solder";
             Devices[pad.id] = pad;
 
             // ---- phones
             foreach (var (id, name, model, brand) in new[] { ("galaxi", "Galaxi S23", "phone_galaxi", "Sumsang"), ("aphone", "aPhone 14", "phone_aphone", "Orange") })
             {
                 var p = new DeviceDef { id = id, name = name, model = model, cat = Cat.Phone, flips = true, camDist = .32f, brand = brand };
-                var s = Sl(p, "screen", "phone_screen", "slot_screen", "מסך").On(Side.Front); s.fasten = "heat"; s.electric = true; s.hinge = true; s.optional = false;
-                var b = Sl(p, "battery", "phone_battery", "slot_battery", "סוללה").On(Side.Front).B("screen"); b.electric = true; b.optional = false;
-                var po = Sl(p, "port", "phone_port", "slot_port", "שקע טעינה").On(Side.Front).B("screen"); po.electric = true; po.fasten = "solder"; po.optional = false;
-                var ca = Sl(p, "camera", "phone_camera", "slot_camera", "מצלמה").On(Side.Front).B("screen"); ca.electric = true; ca.optional = false;
-                var bk = Sl(p, "back", "phone_back", "slot_back", "זכוכית אחורית").On(Side.Back); bk.fasten = "heat"; bk.optional = false;
+                var s = Sl(p, "screen", "phone_screen", "slot_screen", "מסך").On(Side.Front).Cb("lcd").Req(); s.fasten = "heat"; s.electric = true; s.hinge = true;
+                Sl(p, "shield", "phone_shield", "slot_shield", "לוחית מגן").On(Side.Front).B("screen").Scr(5).Req();
+                var b = Sl(p, "battery", "phone_battery", "slot_battery", "סוללה").On(Side.Front).B("screen").Cb("batt").Latch("tabs", "פסי הדבק").Req(); b.electric = true;
+                var po = Sl(p, "port", "phone_port", "slot_port", "שקע טעינה").On(Side.Front).B("screen").Cb("portflex").Scr(2).Req(); po.electric = true;
+                var ca = Sl(p, "camera", "phone_camera", "slot_camera", "מצלמה").On(Side.Front).B("screen", "shield").Cb("camflex").Req(); ca.electric = true;
+                var bk = Sl(p, "back", "phone_back", "slot_back", "זכוכית אחורית").On(Side.Back).Req(); bk.fasten = "heat";
+                Cable(p, "batt", "מחבר הסוללה", "battery", "conn_batt", "case", "dyn_battconn", "flex");
+                Cable(p, "lcd", "הכבל הגמיש של המסך", "screen", "conn_lcd", "case", "conn_lcd_board", "flex");
+                Cable(p, "camflex", "הכבל הגמיש של המצלמה", "camera", "conn_cam", "case", "conn_cam_board", "flex");
+                Cable(p, "portflex", "הכבל הגמיש של שקע הטעינה", "port", "conn_port", "case", "conn_port_board", "flex");
                 Devices[id] = p;
             }
         }
 
         static void BuildUpgrades()
         {
-            void U(string id, string name, string desc, string icon, int price, int level) => Upgrades.Add(new UpgradeDef { id = id, name = name, desc = desc, icon = icon, price = price, level = level });
+            void U(string id, string name, string desc, string icon, int price, int level) => Upgrades.Add(new UpgradeDef { id = id, name = name, desc = desc, icon = icon, price = price, level = level, group = id.StartsWith("decor") ? "עיצוב" : id is "bench2" or "shelves" ? "מעבדה" : "כלים" });
             U("air", "מדחס אוויר", "ניקוי אבק מהיר פי 4 מהמברשת", "air", 350, 1);
             U("meter", "מולטימטר", "בדיקת ספקי כוח, סוללות, שקעים ומאווררים", "meter", 250, 2);
             U("bench2", "שולחן עבודה שני", "עוד עמדה: שני מכשירים פתוחים במקביל", "bench", 1500, 2);

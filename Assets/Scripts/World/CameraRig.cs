@@ -2,56 +2,106 @@ using UnityEngine;
 
 namespace Hamaabada
 {
-    /// Menu drift around the lab, or an orbit around the device on the current bench. Smoothly damped.
+    /// Menu drift around the lab, or an orbit around the device on the current bench. Smoothly damped, kept inside the room
+    /// and above the bench, with pan, zoom and a "look at this part" focus.
     public class CameraRig : MonoBehaviour
     {
-        public bool menu = true;
+        public bool menu = true, frozen;
         public Vector3 target = new(0, .95f, .9f);
         public float yaw = -18, pitch = 22, dist = .85f;
-        public float minDist = .18f, maxDist = 1.6f;
-        Vector3 curTarget; float cYaw, cPitch, cDist;
+        public float minDist = .14f, maxDist = 1.7f;
+        Vector3 curTarget, home; float cYaw, cPitch, cDist, homeDist = .85f, floorY = .76f;
         float menuT;
         public static CameraRig I;
         Camera cam;
+        // the room the camera may move in (world space); the back limit is the pegboard behind the benches
+        static readonly Vector3 roomMin = new(-3.7f, .2f, -3.8f), roomMax = new(3.7f, 2.7f, 1.12f);
 
         void Awake() { I = this; cam = GetComponent<Camera>(); curTarget = target; cYaw = yaw; cPitch = pitch; cDist = dist; }
 
-        public void Focus(Vector3 t, float d, bool snap = false)
+        /// The default view of a bench.
+        public void Home(Vector3 centre, float d, float benchY, bool snap)
         {
-            menu = false; target = t; dist = Mathf.Clamp(d, minDist, maxDist);
-            if (snap) { curTarget = target; cDist = dist; cYaw = yaw; cPitch = pitch; }
+            menu = false; home = centre; homeDist = d; floorY = benchY;
+            target = centre; dist = Mathf.Clamp(d, minDist, maxDist);
+            if (snap) { yaw = -14; pitch = 18; curTarget = target; cDist = dist; cYaw = yaw; cPitch = pitch; }
         }
+
+        /// Turns to look squarely at a point whose surface faces `normal`.
+        public void FocusOn(Vector3 p, Vector3 normal, float d)
+        {
+            if (menu) return;
+            target = Vector3.Lerp(p, home, .25f);
+            var n = normal.normalized;
+            float py = Mathf.Asin(Mathf.Clamp(n.y, -1, 1)) * Mathf.Rad2Deg;
+            if (Mathf.Abs(n.y) < .9f)
+            {
+                float y = Mathf.Atan2(-n.x, -n.z) * Mathf.Rad2Deg;
+                yaw = yaw + Mathf.DeltaAngle(yaw, Mathf.Clamp(y, -135, 135));
+                pitch = Mathf.Clamp(py + 16, 6, 60);
+            }
+            else pitch = n.y > 0 ? 62 : 8;
+            dist = Mathf.Clamp(d, minDist, maxDist);
+        }
+
+        public void LookAt(Vector3 p) { if (!menu) target = Vector3.Lerp(p, home, .15f); }
+        public void ResetView() { target = home; dist = homeDist; yaw = -14; pitch = 18; }
 
         public void Orbit(Vector2 delta)
         {
-            yaw = Mathf.Clamp(yaw + delta.x * .25f, -125, 125);
-            pitch = Mathf.Clamp(pitch - delta.y * .2f, -8, 82);
+            yaw = Mathf.Clamp(yaw + delta.x * .25f, -150, 150);
+            pitch = Mathf.Clamp(pitch - delta.y * .2f * (App.I.Settings.invertY ? -1 : 1), -4, 80);
         }
 
         public void Zoom(float amount) { dist = Mathf.Clamp(dist * (1 - amount), minDist, maxDist); }
 
+        public void Pan(Vector2 delta)
+        {
+            var t = target - (transform.right * delta.x + transform.up * delta.y) * dist * .0016f;
+            // stay near the device
+            var off = t - home; float max = Mathf.Max(.25f, homeDist * .6f);
+            if (off.magnitude > max) off = off.normalized * max;
+            target = home + off;
+        }
+
+        public bool Sees(Vector3 p, Vector3 normal)
+        {
+            var v = cam.WorldToViewportPoint(p);
+            if (v.z < 0 || v.x < .12f || v.x > .88f || v.y < .16f || v.y > .84f) return false;
+            return Vector3.Dot(normal, (transform.position - p).normalized) > .25f && (transform.position - p).magnitude < dist * 1.8f + .2f;
+        }
+
         void LateUpdate()
         {
-            float k = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 9);
+            float k = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 8);
             if (menu)
             {
-                menuT += Time.unscaledDeltaTime * .05f;
-                var p = new Vector3(-1.15f + Mathf.Sin(menuT) * .25f, 1.5f + Mathf.Sin(menuT * .7f) * .05f, -1.45f + Mathf.Cos(menuT) * .1f);
+                if (frozen) return;
+                menuT += Time.unscaledDeltaTime * .045f;
+                var p = new Vector3(-1.05f + Mathf.Sin(menuT) * .22f, 1.5f + Mathf.Sin(menuT * .7f) * .04f, -1.5f + Mathf.Cos(menuT) * .08f);
                 transform.position = Vector3.Lerp(transform.position, p, k * .3f);
-                var look = Quaternion.LookRotation(new Vector3(.25f, .92f, .9f) - transform.position);
+                var look = Quaternion.LookRotation(new Vector3(.3f, .98f, .9f) - transform.position);
                 transform.rotation = Quaternion.Slerp(transform.rotation, look, k * .3f);
-                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 52, k);
+                cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50, k);
                 return;
             }
             curTarget = Vector3.Lerp(curTarget, target, k);
             cYaw = Mathf.LerpAngle(cYaw, yaw, k); cPitch = Mathf.Lerp(cPitch, pitch, k); cDist = Mathf.Lerp(cDist, dist, k);
             var rot = Quaternion.Euler(cPitch, cYaw, 0);
-            var pos = curTarget + rot * new Vector3(0, 0, -cDist);
-            // keep the camera above the bench top and in front of the pegboard
-            pos.y = Mathf.Max(pos.y, .8f);
+            var dir = rot * Vector3.back;
+            // shorten the arm where it would leave the room or dip under the bench top
+            float d = cDist;
+            float lo = floorY + .04f;
+            if (dir.y < 0 && curTarget.y + dir.y * d < lo) d = Mathf.Min(d, Mathf.Max(.05f, (lo - curTarget.y) / dir.y));
+            if (dir.z > 0 && curTarget.z + dir.z * d > roomMax.z) d = Mathf.Min(d, Mathf.Max(.05f, (roomMax.z - curTarget.z) / dir.z));
+            if (dir.x > 0 && curTarget.x + dir.x * d > roomMax.x) d = Mathf.Min(d, (roomMax.x - curTarget.x) / dir.x);
+            if (dir.x < 0 && curTarget.x + dir.x * d < roomMin.x) d = Mathf.Min(d, (roomMin.x - curTarget.x) / dir.x);
+            if (dir.y > 0 && curTarget.y + dir.y * d > roomMax.y) d = Mathf.Min(d, (roomMax.y - curTarget.y) / dir.y);
+            var pos = curTarget + dir * d;
             transform.position = pos;
             transform.rotation = Quaternion.LookRotation(curTarget - pos);
-            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 45, k);
+            cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 42, k);
+            cam.nearClipPlane = Mathf.Clamp(d * .08f, .01f, .05f);
         }
     }
 }

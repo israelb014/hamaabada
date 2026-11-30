@@ -101,35 +101,31 @@ namespace Hamaabada.EditorTools
             Cube("skirting", new Vector3(0, .05f, 1.34f), new Vector3(8, .1f, .02f), "M_DarkWood");
             Cube("wainscot", new Vector3(0, .6f, 1.345f), new Vector3(8, 1.2f, .01f), "M_WallDark");
 
-            // ---- main bench and its props
+            // ---- main bench and its props. The left half of the mat stays clear: removed panels and covers are laid there.
             var b1 = Group("Bench1"); b1.localPosition = new Vector3(0, 0, .9f);
             Place("bench", Vector3.zero, 0, 1, b1);
-            Place("monitor", new Vector3(.62f, .76f, .2f), -14, 1, b1);
-            Place("keyboard_mouse", new Vector3(.6f, .76f, -.12f), -6, 1, b1);
-            Place("bench_psu", new Vector3(-.68f, .76f, .2f), 12, 1, b1);
-            Place("desk_lamp_arm_01", new Vector3(-.88f, .76f, .1f), 150, 1, b1);
-            Place("office_notepads", new Vector3(.62f, .76f, -.3f), 20, 1, b1);
-            Place("screwdrivers_02", new Vector3(.3f, .763f, .12f), 80, 1, b1);
-            Place("measuring_tape_01", new Vector3(-.45f, .763f, .24f), 30, 1, b1);
+            Place("monitor", new Vector3(.66f, .76f, .2f), -14, 1, b1);
+            Place("keyboard_mouse", new Vector3(.62f, .76f, -.14f), -6, 1, b1);
+            Place("bench_psu", new Vector3(-.12f, 1.69f, .27f), 0, 1, b1);
+            Place("desk_lamp_arm_01", new Vector3(-.9f, .76f, .3f), 150, 1, b1);
+            Place("screwdrivers_02", new Vector3(.34f, .763f, .31f), 80, 1, b1);
+            Place("measuring_tape_01", new Vector3(.9f, .763f, .3f), 30, 1, b1);
             Place("multi_cleaner_bottle", new Vector3(-.55f, 1.69f, .27f), 0, 1, b1);
             Place("lubricant_spray", new Vector3(-.4f, 1.69f, .27f), 40, 1, b1);
             Place("cardboard_box_01", new Vector3(.55f, 1.69f, .27f), 10, .6f, b1);
             Place("pliers", new Vector3(-.2f, 1.25f, .38f), 0, 1, b1, true, new Vector3(-90, 0, 90));
             Place("screwdriver", new Vector3(-.05f, 1.25f, .38f), 0, 1, b1, true, new Vector3(-90, 0, 90));
             Place("flathead_screwdriver", new Vector3(.05f, 1.25f, .38f), 0, 1, b1, true, new Vector3(-90, 0, 90));
-            Place("metal_stool_01", new Vector3(-.2f, 0, -.75f), 20, 1, b1);
-            var slot1 = new GameObject("DeviceAnchor"); slot1.transform.SetParent(b1, false); slot1.transform.localPosition = new Vector3(-.2f, .765f, -.03f);
-            var mon1 = new GameObject("MonitorAnchor"); mon1.transform.SetParent(b1, false); mon1.transform.localPosition = new Vector3(.62f, 1.1f, .2f);
+            Place("metal_stool_01", new Vector3(-.75f, 0, -.85f), 20, 1, b1);
+            var slot1 = new GameObject("DeviceAnchor"); slot1.transform.SetParent(b1, false); slot1.transform.localPosition = new Vector3(-.02f, .765f, -.03f);
+            var mon1 = new GameObject("MonitorAnchor"); mon1.transform.SetParent(b1, false); mon1.transform.localPosition = new Vector3(.66f, 1.1f, .2f);
 
             // ---- room props
             Place("tool_cart", new Vector3(1.35f, 0, .8f), -90);
             Place("metal_tool_chest", new Vector3(-1.55f, 0, 1.05f), 0);
             Place("potted_plant_02", new Vector3(-2.2f, 0, 1.0f), 0);
             Place("wall_clock", new Vector3(-.3f, 2.4f, 1.34f), 0, 1, null, true, new Vector3(-90, 0, 0));
-            Place("hanging_industrial_lamp", new Vector3(-.2f, 3.0f, .55f), 0);
-            Place("hanging_industrial_lamp", new Vector3(-.2f, 3.0f, -1.8f), 0);
-            Place("mounted_fluorescent_lights", new Vector3(2.0f, 2.98f, -1.2f), 90);
-            Place("plastic_crate_01", new Vector3(-1.0f, 0, 1.0f), 15);
+                                    Place("plastic_crate_01", new Vector3(-1.0f, 0, 1.0f), 15);
             Place("industrial_wall_lamp", new Vector3(-4.0f, 2.0f, -1.0f), 90);
             Place("drawer_cabinet", new Vector3(-3.6f, 0, .9f), 0);
 
@@ -139,14 +135,14 @@ namespace Hamaabada.EditorTools
             Place("bench", Vector3.zero, 0, 1, g2);
             Place("monitor", new Vector3(.62f, .76f, .2f), -14, 1, g2);
             Place("desk_lamp_arm_01", new Vector3(-.88f, .76f, .1f), 150, 1, g2);
-            var slot2 = new GameObject("DeviceAnchor"); slot2.transform.SetParent(g2, false); slot2.transform.localPosition = new Vector3(-.2f, .765f, -.03f);
+            var slot2 = new GameObject("DeviceAnchor"); slot2.transform.SetParent(g2, false); slot2.transform.localPosition = new Vector3(-.02f, .765f, -.03f);
             var mon2 = new GameObject("MonitorAnchor"); mon2.transform.SetParent(g2, false); mon2.transform.localPosition = new Vector3(.62f, 1.1f, .2f);
             Place("tool_compressor", new Vector3(-1.05f, 0, 1.0f), 25, 1, Group("UPG_air", u));
-            var air = Place("tool_airduster", new Vector3(-.42f, .763f, 1.12f), 0, 1, Group("UPG_air_can", u));
+            var air = Place("tool_airduster", new Vector3(-.5f, .763f, 1.2f), 0, 1, Group("UPG_air_can", u));
             Place("tool_thermalcam", new Vector3(.15f, 1.69f, 1.17f), 200, 1, Group("UPG_thermal", u));
-            Place("tool_multimeter", new Vector3(-.72f, .763f, .75f), 160, 1, Group("UPG_meter", u));
-            Place("tool_postcard", new Vector3(.95f, .763f, .62f), 30, 1, Group("UPG_post", u));
-            Place("tool_solder", new Vector3(-.85f, .763f, .7f), 200, 1, Group("UPG_solder", u));
+            Place("tool_multimeter", new Vector3(-.33f, .763f, 1.22f), 160, 1, Group("UPG_meter", u));
+            Place("tool_postcard", new Vector3(.2f, .763f, 1.22f), 30, 1, Group("UPG_post", u));
+            Place("tool_solder", new Vector3(-.7f, .763f, 1.2f), 200, 1, Group("UPG_solder", u));
             Place("tool_heatgun", new Vector3(.9f, .763f, 1.12f), 160, 1, Group("UPG_heatgun", u));
             var sh = Group("UPG_shelves", u);
             Place("steel_frame_shelves_01", new Vector3(-3.5f, 0, -.6f), 90, 1, sh);
@@ -158,19 +154,27 @@ namespace Hamaabada.EditorTools
             Place("wooden_bookshelf_worn", new Vector3(3.5f, 0, 1.1f), 180, 1, d1);
             var d2 = Group("UPG_decor2", u);
             var neon = new GameObject("NeonAnchor"); neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.25f, 1.33f);
-            AddLight("neon_glow", LightType.Point, new Vector3(1.2f, 2.2f, 1.1f), Vector3.zero, new Color(.2f, 1f, .9f), 1.2f, 2.5f, 0, LightmapBakeType.Realtime, LightShadows.None, d2);
+            AddLight("neon_glow", LightType.Point, new Vector3(1.2f, 2.2f, 1.1f), Vector3.zero, new Color(.2f, 1f, .9f), .5f, 2.2f, 0, LightmapBakeType.Realtime, LightShadows.None, d2);
 
-            // ---- lights (night lab: warm lamps, cool bench light bar, teal monitor glow, moon through the window)
+            // ---- lights: a bright daytime lab. Daylight through the window and four ceiling LED panels are baked;
+            // the lights that shape the device on the bench stay realtime (two with shadows).
             var L = Group("Lights");
-            AddLight("bench_bar", LightType.Spot, new Vector3(0, 1.62f, .82f), new Vector3(82, 0, 0), new Color(1f, .96f, .9f), 6f, 4f, 110, LightmapBakeType.Mixed, LightShadows.Soft, L);
-            AddLight("bench_key", LightType.Spot, new Vector3(-.6f, 2.2f, -.4f), new Vector3(52, 28, 0), new Color(1f, .9f, .78f), 9f, 6f, 55, LightmapBakeType.Mixed, LightShadows.Soft, L);
-            AddLight("lamp_ceiling_a", LightType.Spot, new Vector3(-.2f, 2.55f, .55f), new Vector3(90, 0, 0), new Color(1f, .78f, .52f), 5f, 5f, 95, LightmapBakeType.Mixed, LightShadows.Soft, L);
-            AddLight("lamp_ceiling_b", LightType.Spot, new Vector3(-.2f, 2.55f, -1.8f), new Vector3(90, 0, 0), new Color(1f, .78f, .52f), 4f, 5f, 100, LightmapBakeType.Baked, LightShadows.Soft, L);
-            AddLight("desk_lamp", LightType.Spot, new Vector3(-.78f, 1.2f, .95f), new Vector3(70, 40, 0), new Color(1f, .72f, .45f), 2.5f, 2.2f, 70, LightmapBakeType.Mixed, LightShadows.Soft, L);
-            AddLight("monitor_glow", LightType.Point, new Vector3(.58f, 1.05f, .95f), Vector3.zero, new Color(.3f, .8f, 1f), .5f, 1.4f, 0, LightmapBakeType.Realtime, LightShadows.None, L);
-            AddLight("moon", LightType.Spot, new Vector3(5.5f, 2.6f, -1.2f), new Vector3(25, -90, 0), new Color(.55f, .65f, 1f), 6f, 10f, 50, LightmapBakeType.Baked, LightShadows.Soft, L);
-            AddLight("fill_room", LightType.Point, new Vector3(0, 2.4f, -2.2f), Vector3.zero, new Color(.6f, .7f, .95f), 1.2f, 7f, 0, LightmapBakeType.Baked, LightShadows.None, L);
-            AddLight("bench2_bar", LightType.Spot, new Vector3(2.35f, 1.62f, .82f), new Vector3(82, 0, 0), new Color(1f, .96f, .9f), 5f, 4f, 110, LightmapBakeType.Realtime, LightShadows.Soft, g2);
+            int pi = 0;
+            foreach (var pp in new[] { new Vector3(-.2f, 2.97f, .2f), new Vector3(2.3f, 2.97f, .2f), new Vector3(-.2f, 2.97f, -2.2f), new Vector3(2.3f, 2.97f, -2.2f), new Vector3(-2.6f, 2.97f, -1f) })
+            {
+                Cube("ledpanel" + pi, pp + new Vector3(0, .02f, 0), new Vector3(1.2f, .03f, .6f), "M_LightPanel");
+                AddLight("panel" + pi, LightType.Spot, pp + new Vector3(0, -.05f, 0), new Vector3(90, 0, 0), new Color(1f, .98f, .95f), 16f, 7f, 150, LightmapBakeType.Baked, LightShadows.Soft, L);
+                pi++;
+            }
+            AddLight("sun", LightType.Spot, new Vector3(6.5f, 3.6f, -1.2f), new Vector3(32, -90, 0), new Color(1f, .93f, .8f), 60f, 14f, 46, LightmapBakeType.Baked, LightShadows.Soft, L);
+            AddLight("sky_fill", LightType.Point, new Vector3(1.5f, 2.3f, -1.6f), Vector3.zero, new Color(.8f, .88f, 1f), 5f, 9f, 0, LightmapBakeType.Baked, LightShadows.None, L);
+            AddLight("bench_bar", LightType.Spot, new Vector3(0, 1.62f, .82f), new Vector3(80, 0, 0), new Color(1f, .97f, .92f), 5.5f, 4f, 120, LightmapBakeType.Mixed, LightShadows.Soft, L);
+            AddLight("bench_key", LightType.Spot, new Vector3(-.5f, 2.3f, -.5f), new Vector3(52, 22, 0), new Color(1f, .96f, .9f), 11f, 6f, 60, LightmapBakeType.Mixed, LightShadows.Soft, L);
+            AddLight("lamp_ceiling_a", LightType.Spot, new Vector3(.3f, 2.6f, -.2f), new Vector3(75, -12, 0), new Color(.95f, .97f, 1f), 7f, 6f, 110, LightmapBakeType.Mixed, LightShadows.None, L);
+            AddLight("bench_front", LightType.Point, new Vector3(0, 1.25f, -.25f), Vector3.zero, new Color(1f, .98f, .95f), .9f, 2.4f, 0, LightmapBakeType.Realtime, LightShadows.None, L);
+            AddLight("desk_lamp", LightType.Spot, new Vector3(-.8f, 1.2f, 1.1f), new Vector3(70, 40, 0), new Color(1f, .8f, .55f), 1.6f, 2.2f, 70, LightmapBakeType.Baked, LightShadows.Soft, L);
+            AddLight("bench2_bar", LightType.Spot, new Vector3(2.35f, 1.62f, .82f), new Vector3(80, 0, 0), new Color(1f, .97f, .92f), 5.5f, 4f, 120, LightmapBakeType.Realtime, LightShadows.Soft, g2);
+            AddLight("bench2_key", LightType.Spot, new Vector3(1.9f, 2.3f, -.5f), new Vector3(52, 22, 0), new Color(1f, .96f, .9f), 9f, 6f, 60, LightmapBakeType.Realtime, LightShadows.None, g2);
 
             // ---- probes
             var rp = new GameObject("ReflectionProbe_bench1").AddComponent<ReflectionProbe>();
@@ -187,22 +191,22 @@ namespace Hamaabada.EditorTools
             // ---- environment: HDRI sky for ambient light and reflections
             var sky = new Material(Shader.Find("Skybox/Panoramic"));
             sky.SetTexture("_MainTex", AssetDatabase.LoadAssetAtPath<Texture>("Assets/Art/HDRI/phone_shop.hdr"));
-            sky.SetFloat("_Exposure", .6f);
+            sky.SetFloat("_Exposure", 1.1f);
             AssetDatabase.CreateAsset(sky, "Assets/Resources/Materials/Sky.mat");
             RenderSettings.skybox = sky;
-            RenderSettings.ambientMode = AmbientMode.Skybox; RenderSettings.ambientIntensity = .55f;
-            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .7f;
+            RenderSettings.ambientMode = AmbientMode.Skybox; RenderSettings.ambientIntensity = 1.0f;
+            RenderSettings.defaultReflectionMode = DefaultReflectionMode.Skybox; RenderSettings.reflectionIntensity = .8f;
             RenderSettings.fog = false;
 
             // ---- post-processing
             var vol = new GameObject("PostFX").AddComponent<Volume>(); vol.isGlobal = true; vol.priority = 1;
             var prof = ScriptableObject.CreateInstance<VolumeProfile>();
             AssetDatabase.CreateAsset(prof, "Assets/Settings/PostFX.asset");
-            var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.ACES);
-            var bl = prof.Add<Bloom>(true); bl.threshold.Override(1.0f); bl.intensity.Override(.55f); bl.scatter.Override(.72f); bl.highQualityFiltering.Override(true);
-            var ca = prof.Add<ColorAdjustments>(true); ca.postExposure.Override(.35f); ca.contrast.Override(12f); ca.saturation.Override(8f);
-            var vg = prof.Add<Vignette>(true); vg.intensity.Override(.24f); vg.smoothness.Override(.45f);
-            var wb = prof.Add<WhiteBalance>(true); wb.temperature.Override(-4f);
+            var tm = prof.Add<Tonemapping>(true); tm.mode.Override(TonemappingMode.Neutral);
+            // a high threshold and a clamp keep small glints from flashing as the camera moves
+            var bl = prof.Add<Bloom>(true); bl.threshold.Override(1.25f); bl.intensity.Override(.18f); bl.scatter.Override(.6f); bl.clamp.Override(4f); bl.highQualityFiltering.Override(true);
+            var ca = prof.Add<ColorAdjustments>(true); ca.postExposure.Override(0f); ca.contrast.Override(6f); ca.saturation.Override(6f);
+            var vg = prof.Add<Vignette>(true); vg.intensity.Override(.12f); vg.smoothness.Override(.5f);
             foreach (var c in prof.components) AssetDatabase.AddObjectToAsset(c, prof);
             vol.sharedProfile = prof;
             EditorUtility.SetDirty(prof);
@@ -220,7 +224,7 @@ namespace Hamaabada.EditorTools
             ls.bakedGI = true; ls.realtimeGI = false; ls.mixedBakeMode = MixedLightingMode.IndirectOnly;
             ls.lightmapper = LightingSettings.Lightmapper.ProgressiveGPU;
             ls.lightmapResolution = 14; ls.lightmapPadding = 2; ls.lightmapMaxSize = 1024;
-            ls.directSampleCount = 32; ls.indirectSampleCount = 256; ls.environmentSampleCount = 128; ls.maxBounces = 3;
+            ls.directSampleCount = 32; ls.indirectSampleCount = 384; ls.environmentSampleCount = 128; ls.maxBounces = 3;
             ls.filteringMode = LightingSettings.FilterMode.Auto; ls.lightmapCompression = LightmapCompression.NormalQuality;
             ls.directionalityMode = LightmapsMode.NonDirectional; ls.ao = true; ls.aoMaxDistance = .4f;
             AssetDatabase.CreateAsset(ls, "Assets/Settings/LabLighting.lighting");

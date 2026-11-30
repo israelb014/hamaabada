@@ -17,7 +17,7 @@ namespace Hamaabada
 
         public override void Build()
         {
-            var c = Frame("מסך בדיקות", new Vector2(1500, 880), Theme.H("#0B1220"));
+            Frame("מסך בדיקות", new Vector2(1500, 880), Theme.H("#0B1220")); var c = card;
             var side = UI.Img(c, Theme.Panel2, "round32", "apps"); side.rectTransform.Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-400, 30), new Vector2(-30, -120));
             apps = UI.Rect("list", side.transform).Fill(16); UI.VList(apps, 10, 0, TextAnchor.UpperCenter);
             var screen = UI.Img(c, Theme.H("#06101C"), "round32", "screen"); screen.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(30, 30), new Vector2(-420, -120));
@@ -87,6 +87,32 @@ namespace Hamaabada
             }
             if (!display && D.D.cat != Cat.Controller && D.D.cat != Cat.Phone) Big("אין אות", b.message);
             else Big("בחר בדיקה", "הבדיקות מימין");
+        }
+
+        public bool Running => running != null;
+
+        /// Starts a test app by its id (the assistant and the playtest bot use the same ids).
+        public bool Launch(string app)
+        {
+            if (!W.View || !W.View.Powered) return false;
+            if (running != null) { App.I.StopCoroutine(running); running = null; W.stressT = -1; }
+            UI.Clear(view);
+            switch (app)
+            {
+                case "info": SysInfo(); return true;
+                case "os": if (D.os) return false; InstallOs(); return true;
+                case "virus": Virus(); return true;
+                case "stress": Stress(); return true;
+                case "bench": Bench(); return true;
+                case "oc": Overclock(); return true;
+                case "battery": Battery(); return true;
+                case "keyboard": Keyboard(); return true;
+                case "sticks": Sticks(); return true;
+                case "charging": Charging(); return true;
+                case "camera": CameraTest(); return true;
+                case "screen": ScreenTest(); return true;
+            }
+            return false;
         }
 
         void Big(string a, string b)
@@ -327,7 +353,7 @@ namespace Hamaabada
         void Charging()
         {
             var p = D.Part("port");
-            bool bad = p == null || p.broken || !D.S("port").fastened;
+            bool bad = p == null || p.broken || !true;
             Line("בדיקת טעינה", 0, 36);
             var icon = UI.Icon(view, "battery", bad ? Theme.Red : Theme.Green, 220); icon.rectTransform.At(new Vector2(.5f, .55f), Vector2.zero, new Vector2(220, 220));
             Line(bad ? "המטען מחובר אבל הטלפון לא נטען" : "נטען · 18W", 520, 32, bad ? Theme.Red : Theme.Green);

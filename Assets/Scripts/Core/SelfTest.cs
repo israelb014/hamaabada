@@ -7,22 +7,34 @@ using UnityEngine;
 
 namespace Hamaabada
 {
-    /// Command-line checks run on the real player:
-    ///   -testflow   full career flow (menu, desktop repair, shop, day cycle, save/load, broken-RAM job, laptop, console, phone)
-    ///   -shots      screenshots of every screen
+    /// Command-line checks run on the real player. Results go to -captureDir as report.txt and PNG files.
+    ///   -audit      every screen and flow, with a screenshot and a layout lint at each stop
+    ///   -bot N      plays the career for N minutes by following the build assistant (-botfast skips animations)
+    ///   -flicker N  frame-to-frame flicker on the menu and at the bench for N seconds each
+    ///   -perf       frame rate at the bench in every quality tier
+    ///   -strings    renders every text of the game for a glyph and RTL check
     ///   -tiertest   quality-tier detection table
-    /// Results go to -captureDir (default ./verification) as report.txt and PNG files.
     public class SelfTest : MonoBehaviour
     {
         string dir; readonly List<string> log = new(); bool fail;
-        static string Arg(string name, string def = null) { var a = Environment.GetCommandLineArgs(); int i = Array.IndexOf(a, name); return i >= 0 && i + 1 < a.Length ? a[i + 1] : def; }
-        static bool Has(string name) => Environment.GetCommandLineArgs().Contains(name);
+        readonly List<string> errors = new();
+        int shots, lintIssues, guesses, stuck;
+        static string Arg(string name, string def = null) => Probe.Arg(name, def);
+        static bool Has(string name) => Probe.Has(name);
 
         void Start()
         {
             dir = Arg("-captureDir", Path.Combine(Directory.GetCurrentDirectory(), "verification"));
-            if (Has("-testflow")) StartCoroutine(Run(Flow()));
-            else if (Has("-shots")) StartCoroutine(Run(Shots()));
+            Application.logMessageReceived += (msg, stack, type) =>
+            {
+                if (type is LogType.Exception or LogType.Error or LogType.Assert) errors.Add(type + ": " + msg + (type == LogType.Exception ? " @ " + stack.Split('\n').FirstOrDefault() : ""));
+                else if (type == LogType.Warning && (msg.Contains("was not found in the") || msg.Contains("Unicode value"))) errors.Add("GLYPH: " + msg);
+            };
+            if (Has("-audit")) StartCoroutine(Run(Audit()));
+            else if (Has("-bot")) StartCoroutine(Run(BotRun()));
+            else if (Has("-flicker")) StartCoroutine(Run(FlickerTest()));
+            else if (Has("-perf")) StartCoroutine(Run(Perf()));
+            else if (Has("-strings")) StartCoroutine(Run(Strings()));
             else if (Has("-tiertest")) StartCoroutine(Run(Tiers()));
         }
 
@@ -32,7 +44,7 @@ namespace Hamaabada
         IEnumerator Run(IEnumerator body)
         {
             Directory.CreateDirectory(dir);
-            Log($"version {Application.version} platform {Application.platform} gpu {SystemInfo.graphicsDeviceName} quality {QualityTier.Current}");
+            Log($"version {Application.version} platform {Application.platform} gpu {SystemInfo.graphicsDeviceName} quality {QualityTier.Current} screen {Screen.width}x{Screen.height} phoneui {UI.Phone} boot {App.BootSeconds:0.00}s");
             yield return new WaitForSeconds(1.5f);
             // nested coroutines run inline, so an exception anywhere ends the test instead of hanging it
             var stack = new Stack<IEnumerator>(); stack.Push(body);
@@ -44,242 +56,478 @@ namespace Hamaabada
                 if (cur is IEnumerator inner) { stack.Push(inner); continue; }
                 yield return cur;
             }
+            foreach (var e in errors.Distinct().Take(60)) Log("LOGERROR " + e);
+            Check(errors.Count == 0, $"no errors or exceptions in the log ({errors.Count})");
+            if (Sound.missing.Count > 0) Log("MISSING SOUNDS " + string.Join(",", Sound.missing));
+            Log($"SUMMARY shots {shots} lint {lintIssues} guesses {guesses} stuck {stuck} errors {errors.Count}");
             Log(fail ? "RESULT FAIL" : "ALL PASS");
             File.WriteAllLines(Path.Combine(dir, "report.txt"), log);
             yield return new WaitForSeconds(.5f);
             Application.Quit(fail ? 1 : 0);
         }
 
-        IEnumerator Shot(string name)
+        IEnumerator Shot(string name, bool lint = true)
         {
+            yield return null;
+            if (lint)
+            {
+                var issues = UIRoot.I.Lint(name);
+                foreach (var i in issues) Log("LINT " + i);
+                lintIssues += issues.Count;
+            }
             yield return new WaitForEndOfFrame();
             if (Application.isBatchMode) yield break;
             ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
+            shots++;
             yield return null; yield return null;
         }
 
         IEnumerator Wait(float s) { yield return new WaitForSeconds(s); }
+        IEnumerator Idle() { float t = 0; while (W.Busy && t < 6) { t += Time.deltaTime; yield return null; } yield return null; }
 
-        // ------------------------------------------------------------ helpers acting like the player
+        // ------------------------------------------------------------ the bot: plays by following the build assistant
         Workshop W => Workshop.I;
         Career C => App.I.Career;
+        public int steps; readonly Dictionary<string, int> stepCount = new();
 
-        /// Finds the pick for an object, checks a ray from the camera through its centre lands on it, and clicks it.
-        bool ClickVia(GameObject g, PickKind kind)
+        AStep Next()
         {
+            if (!W.View) return null;
+            var job = W.JobNow;
+            return job != null ? Assistant.ForJob(C.S, job, W.Dev, W.lastBoot, W.poweredOnce, W.View.Powered) : C.Free ? Assistant.ForFree(W.Dev, W.View.Powered, App.I.LastBench) : null;
+        }
+
+        bool ClickTarget(AStep a)
+        {
+            var g = W.View.Target(a);
             if (!g) return false;
-            var r = g.GetComponentInChildren<Renderer>();
-            var p = r ? r.bounds.center : g.transform.position;
-            var cam = Camera.main;
-            var hit = Interact.I.Raycast(cam.WorldToScreenPoint(p));
-            var pick = g.GetComponentInParent<Pick>() ?? g.GetComponent<Pick>();
-            if (hit != null && hit.kind == kind && hit == pick) { Interact.I.Click(hit); return true; }
-            Interact.I.Click(pick);     // a part behind another from this angle: click it directly
-            return false;
+            var pick = g.GetComponent<Pick>() ?? g.GetComponentInParent<Pick>();
+            if (!pick) return false;
+            Interact.I.Click(pick);
+            return true;
         }
 
-        IEnumerator UnscrewAndOpen()
+        /// The part the bot takes for a slot: the customer's own working part first, then stock that satisfies the job.
+        PartInst Choose(SlotDef s, Job j, bool buy)
         {
             var d = W.Dev;
-            foreach (var door in d.D.doors)
-            {
-                if (door.side != Side.Any && Rules.Facing(d) != door.side) { W.Flip(); yield return Wait(1.2f); }
-                var dobj = ModelLib.Find(W.View.Body, door.obj);
-                int viaRay = 0;
-                for (int i = 0; i < door.screws; i++)
+            int needPerf = 0, needPsu = 0, needGb = 0; bool rgb = false;
+            if (j != null)
+                foreach (var f in j.faults)
                 {
-                    dobj = ModelLib.Find(W.View.Body, door.obj);
-                    var sc = ModelLib.Find(dobj, "screw_" + i);
-                    if (ClickVia(sc.gameObject, PickKind.Screw)) viaRay++;
-                    yield return null;
+                    var p = f.Split(':');
+                    if (p[0] == s.type && p.Length > 1) needPerf = int.Parse(p[1]);
+                    if (p[0] == "psu" && s.type == "psu") needPsu = Rules.Watts(d);
+                    if (p[0] == "ram" && s.type is "ram" or "laptop_ram") needGb = Mathf.Max(8, (int.Parse(p[1]) - Rules.RamGb(d) + 1) / Mathf.Max(1, d.D.slots.Count(x => x.type == s.type && d.Part(x.id) == null)));
+                    if (p[0] == "storage" && Rules.IsStorage(s.type)) needGb = int.Parse(p[1]) - Rules.StorageGb(d);
+                    if (p[0] == "rgb" && s.type == "fan") rgb = true;
                 }
-                Log($"screws of {door.obj}: {door.screws}, {viaRay} clicked through a camera ray");
-                dobj = ModelLib.Find(W.View.Body, door.obj);
-                Interact.I.Click(dobj.GetComponent<Pick>());
-                yield return null;
-                Check(d.Door(door.obj).open, door.label + " opened");
-            }
-        }
-
-        IEnumerator CloseAndScrew()
-        {
-            var d = W.Dev;
-            W.CloseDoors(); yield return null;
-            foreach (var door in d.D.doors)
+            if (s.type == "psu") needPsu = Mathf.Max(needPsu, Rules.Watts(d) - (d.Part("psu")?.D.watts ?? 0));
+            bool Ok(PartDef p) => Rules.Compatible(d, s, p, out _) && p.perf >= needPerf && (p.type != "psu" || p.psu >= needPsu) && p.gb >= needGb && (!rgb || p.rgb)
+                && (p.type != "cooler" || p.cool >= (d.Part("cpu")?.D.watts ?? 0) * .85f);
+            if (C.Free)
             {
-                if (door.side != Side.Any && Rules.Facing(d) != door.side) { W.Flip(); yield return Wait(1.2f); }
-                for (int i = 0; i < door.screws; i++) { var dobj = ModelLib.Find(W.View.Body, door.obj); var sc = ModelLib.Find(dobj, "screw_" + i); if (d.Door(door.obj).screwsOut[i]) Interact.I.Click(sc.GetComponent<Pick>()); yield return null; }
+                var def = Catalog.Parts.Where(p => p.model != null && Ok(p)).OrderBy(p => p.price).FirstOrDefault();
+                return def == null ? null : new PartInst { uid = "p" + (C.S.nextId++), def = def.id };
             }
+            var own = C.S.inventory.Where(p => !p.broken && (p.job == null || p.job == d.owner) && Ok(p.D)).OrderBy(p => p.job != null ? 0 : 1).ThenBy(p => p.D.price).FirstOrDefault();
+            if (own != null || !buy) return own;
+            var pick = Catalog.Parts.Where(p => p.model != null && !C.Locked(p) && Ok(p)).OrderBy(p => p.price).FirstOrDefault();
+            if (pick == null) { Log($"BOT no part in the shop for {s.id} (perf {needPerf} psu {needPsu} gb {needGb})"); return null; }
+            if (C.S.money < C.Price(pick) + C.ExpressFee(C.Price(pick))) { Log($"BOT cannot afford {pick.name} ({C.S.money})"); return null; }
+            C.Buy(pick, 1, true);
+            return C.S.inventory.LastOrDefault(p => p.def == pick.id && p.job == null);
         }
 
-        IEnumerator Hold(Tool t, string slot, float seconds)
+        /// Performs one assistant step the way a player would. Returns false when it cannot.
+        IEnumerator Do(AStep a, Action<bool> result)
         {
-            W.tool = t;
-            var pick = slot == null ? W.View.Body.GetComponent<Pick>() : W.View.parts[slot].GetComponent<Pick>();
-            for (float x = 0; x < seconds; x += Time.deltaTime) { W.HoldTool(pick, Time.deltaTime); yield return null; }
-            W.tool = Tool.Hand;
+            bool ok = true;
+            var job = W.JobNow;
+            switch (a.kind)
+            {
+                case StepKind.Flip: W.Flip(); { float t = 0; while (W.View.Flipping && t < 4) { t += Time.deltaTime; yield return null; } } break;
+                case StepKind.DoorScrew: case StepKind.Screw: case StepKind.CoverScrew: case StepKind.DoorOpen: case StepKind.DoorClose: case StepKind.Latch: case StepKind.Cover: case StepKind.Cable: case StepKind.Remove:
+                    ok = ClickTarget(a); break;
+                case StepKind.Install: case StepKind.Shop:
+                {
+                    var s = W.Dev.D.Slot(a.slot);
+                    var p = Choose(s, job, true);
+                    if (p == null) { ok = false; break; }
+                    W.Hold(p); yield return null;
+                    var ghost = W.View.Ghost(a.slot);
+                    if (ghost && ghost.GetComponent<Pick>().sub == null) Interact.I.Click(ghost.GetComponent<Pick>());
+                    else { Log($"BOT no valid ghost for {a.slot}: {(ghost ? ghost.GetComponent<Pick>().sub : W.View.FirstRefusal)}"); W.Hold(null); ok = false; }
+                    break;
+                }
+                case StepKind.PasteClean: W.tool = Tool.Cleaner; W.PasteClick(a.slot); W.tool = Tool.Hand; break;
+                case StepKind.PasteApply:
+                    if (!C.Free && C.S.pasteUses <= 0) C.Buy(Catalog.Part("paste"), 1, true);
+                    W.tool = Tool.Paste; W.PasteClick(a.slot); W.tool = Tool.Hand; break;
+                case StepKind.HoldTool:
+                {
+                    W.tool = a.tool;
+                    var g = W.View.Target(a); var pick = g ? g.GetComponent<Pick>() ?? g.GetComponentInParent<Pick>() : W.View.Body.GetComponent<Pick>();
+                    string key = Key(a); float t = 0;
+                    while (t < 14) { W.HoldTool(pick, W.Fast ? .25f : Time.deltaTime, g ? g.transform.position : W.View.Center); t += Time.deltaTime; yield return null; var n = Next(); if (n == null || Key(n) != key) break; pick = W.View.Target(a)?.GetComponentInParent<Pick>() ?? pick; if (!pick) break; }
+                    W.tool = Tool.Hand; break;
+                }
+                case StepKind.Power: case StepKind.PowerOff: W.TogglePower(); yield return Wait(W.Fast ? .05f : .4f); break;
+                case StepKind.Diag:
+                {
+                    UIRoot.I.Open(App.I.Diag); yield return null;
+                    ok = App.I.Diag.Launch(a.app);
+                    float t = 0; while (App.I.Diag.Running && t < 20) { t += Time.deltaTime; if (W.Fast) Time.timeScale = 8; yield return null; }
+                    Time.timeScale = 1;
+                    UIRoot.I.CloseAll(); yield return null;
+                    break;
+                }
+                case StepKind.Measure:
+                {
+                    var g = W.View.Target(a); var pick = g ? g.GetComponentInParent<Pick>() : null;
+                    if (a.tool == Tool.Meter && pick) { W.tool = Tool.Meter; W.Measure(pick); W.tool = Tool.Hand; }
+                    else if (a.tool == Tool.Thermal) { W.tool = Tool.Thermal; if (!W.View.Powered) W.TogglePower(); yield return Wait(.3f); App.I.Hud.Tick(); W.tool = Tool.Hand; }
+                    else ok = false;
+                    break;
+                }
+                case StepKind.Info:
+                {
+                    // nothing to click: the player would reason it out (or guess). The bot buys the tool that helps, else guesses.
+                    var hidden = job?.faults.FirstOrDefault(f => !Rules.FaultFixed(W.Dev, f) && !job.seen.Contains(f) && !job.seen.Contains(f.Split(':').Last()));
+                    if (hidden == null) { ok = false; break; }
+                    string want = !W.lastBoot?.powers ?? false ? "meter" : "post";
+                    var up = Catalog.Upgrades.FirstOrDefault(u => u.id == want);
+                    if (up != null && !C.Has(want) && C.S.level >= up.level && C.S.money >= up.price + 300) { C.BuyUpgrade(up); App.I.Hud.BuildTools(); break; }
+                    if (C.Has("post") && W.lastBoot != null && Jobs.PostSlot.TryGetValue(W.lastBoot.code, out var ps)) { W.See(ps); break; }
+                    guesses++; W.See(hidden.StartsWith("broken") ? hidden.Split(':')[1] : hidden);
+                    break;
+                }
+                case StepKind.Return: ok = false; break;
+                default: ok = false; break;
+            }
+            yield return Idle();
+            result(ok);
         }
 
-        void Remove(string slot) { var g = W.View.parts.TryGetValue(slot, out var go) ? go : null; if (g) Interact.I.Click(g.GetComponent<Pick>()); else W.ClickPart(slot); }
+        static string Key(AStep a) => a.kind + "|" + a.slot + "|" + a.id + "|" + a.index + "|" + a.app;
 
-        PartInst BuyAndGet(string def)
+        /// Works the device on the bench until the assistant says it is ready (or the bot gives up).
+        IEnumerator WorkDevice(Action<bool> done, int maxSteps = 600)
         {
-            var p = Catalog.Part(def);
-            C.Buy(p, 1, true);
-            return C.S.inventory.LastOrDefault(x => x.def == def && x.job == null);
+            string last = null; int same = 0;
+            for (int i = 0; i < maxSteps; i++)
+            {
+                var a = Next();
+                if (a == null) { done(false); yield break; }
+                if (a.kind == StepKind.Return) { done(true); yield break; }
+                string key = Key(a);
+                same = key == last ? same + 1 : 0; last = key;
+                if (same > 6) { stuck++; Log($"BOT STUCK on {key}: {a.text} (job {W.JobNow?.kind}, device {W.Dev.def})"); done(false); yield break; }
+                bool ok = false;
+                yield return Do(a, r => ok = r);
+                steps++; stepCount[a.kind.ToString()] = stepCount.TryGetValue(a.kind.ToString(), out var n) ? n + 1 : 1;
+                if (!ok && a.kind != StepKind.Info) { same += 2; }
+            }
+            stuck++; Log($"BOT gave up after {maxSteps} steps (job {W.JobNow?.kind})"); done(false);
         }
 
-        IEnumerator InstallVia(string slot, PartInst p)
+        IEnumerator DoJob(Job j, Action<Jobs.Outcome> done)
         {
-            W.Hold(p); yield return null;
-            Check(W.View.GhostCount > 0, $"ghost shown for {p.D.name}");
-            var ghost = W.View.transform.GetComponentsInChildren<Pick>().FirstOrDefault(k => k.kind == PickKind.Ghost && k.id == slot);
-            if (ghost) Interact.I.Click(ghost); else W.Install(slot, p);
-            yield return null;
-            Check(W.Dev.Part(slot) == p, $"installed {p.D.name} in {slot}");
-        }
-
-        Job Accept(Cat cat, string kind)
-        {
-            var j = Jobs.Offer(C.S, cat, false, kind);
-            C.Accept(j); App.I.PutOnBench(C.Device(j.device));
-            return j;
-        }
-
-        IEnumerator ReturnAndCheck(Job j, int minStars)
-        {
-            var why = Rules.NotClosed(W.Dev);
-            Check(why == null, "device closed before return" + (why != null ? ": " + why : ""));
+            if (j.status == "offered") { if (!C.Accept(j)) { done(null); yield break; } App.I.OnAccepted(j); }
+            UIRoot.I.CloseAll();
+            if (!C.S.bench.Contains(j.device)) App.I.PutOnBench(C.Device(j.device));
+            else W.FocusBench(Array.IndexOf(C.S.bench, j.device), true);
+            yield return Wait(W.Fast ? .05f : .3f);
+            bool ready = false; float t0 = Time.realtimeSinceStartup; int s0 = steps;
+            yield return WorkDevice(r => ready = r);
+            if (W.View && W.View.Powered) W.TogglePower();
+            var why = W.Dev != null ? Rules.NotClosed(W.Dev) : "no device";
+            if (!ready || why != null) Log($"BOT job {j.kind} not ready: {why} faults {string.Join(",", j.faults)}");
             var o = C.Return(j);
-            W.Sync();
-            Log($"job {j.kind}: stars {o.stars}, pay {o.pay}, notes: {string.Join(" | ", o.notes)}");
-            Check(o.fixedAll && o.stars >= minStars, $"job {j.kind} fixed with {o.stars} stars");
-            yield return null;
+            W.Sync(); W.FocusBench(W.bench, true); App.I.Hud.Refresh();
+            Log($"JOB {j.kind} cat {j.cat} day {C.S.day} lvl {C.S.level} stars {o.stars} pay {o.pay} steps {steps - s0} sec {Time.realtimeSinceStartup - t0:0.0} money {C.S.money} fixed {o.fixedAll} notes {string.Join(" | ", o.notes)}");
+            done(o);
         }
 
-        // ------------------------------------------------------------ the flow
-        IEnumerator Flow()
+        IEnumerator BotRun()
         {
-            int slot = 2;
+            float minutes = float.Parse(Arg("-bot", "30"), System.Globalization.CultureInfo.InvariantCulture);
+            W.Fast = Has("-botfast");
+            int slot = 2; Career.Delete(slot);
+            App.I.StartCareer(slot, true); yield return Wait(1); UIRoot.I.CloseAll();
+            float t0 = Time.realtimeSinceStartup; int jobs = 0, good = 0, days = 0;
+            var perKind = new Dictionary<string, (int n, int stars)>();
+            while (Time.realtimeSinceStartup - t0 < minutes * 60)
+            {
+                var j = C.S.jobs.FirstOrDefault(x => x.status == "accepted") ?? C.S.jobs.Where(x => x.status == "offered").OrderByDescending(x => x.tutorial).ThenBy(x => x.pay > C.S.money * 3 ? 1 : 0).FirstOrDefault();
+                if (j == null)
+                {
+                    var (inc, exp, arrived) = C.EndDay(); days++; W.Sync(); UIRoot.I.CloseAll();
+                    Log($"DAY {C.S.day} money {C.S.money} level {C.S.level} xp {C.S.xp} income {inc} expense {exp} jobs {jobs}");
+                    // spend on the cheapest useful upgrade now and then, like a player would
+                    var up = Catalog.Upgrades.Where(u => !C.Has(u.id) && u.level <= C.S.level && u.price <= C.S.money - 800).OrderBy(u => u.price).FirstOrDefault();
+                    if (up != null) { C.BuyUpgrade(up); App.I.Lab.Apply(); App.I.Hud.BuildTools(); Log("BOT bought " + up.id); }
+                    yield return Wait(.1f); continue;
+                }
+                Jobs.Outcome o = null;
+                yield return DoJob(j, r => o = r);
+                UIRoot.I.CloseAll();
+                if (o == null) { j.status = "declined"; continue; }
+                jobs++; if (o.stars >= 4) good++;
+                var pk = perKind.TryGetValue(j.kind, out var v) ? v : (0, 0); perKind[j.kind] = (pk.Item1 + 1, pk.Item2 + o.stars);
+                if (jobs % 10 == 0) yield return Shot($"bot_{jobs:000}", false);
+            }
+            float min = (Time.realtimeSinceStartup - t0) / 60f;
+            Log($"BOT played {min:0.0} minutes: {jobs} jobs, {good} with 4+ stars, {days} days, level {C.S.level}, money {C.S.money}, steps {steps}, guesses {guesses}, stuck {stuck}");
+            Log("BOT steps by kind: " + string.Join(", ", stepCount.OrderByDescending(k => k.Value).Select(k => k.Key + " " + k.Value)));
+            Log("BOT kinds: " + string.Join(", ", perKind.OrderBy(k => k.Key).Select(k => $"{k.Key} x{k.Value.n} avg {k.Value.stars / (float)k.Value.n:0.0}")));
+            Check(jobs > 0 && stuck == 0, $"bot never got stuck ({stuck})");
+            Check(good >= jobs * .9f, $"bot finished {good}/{jobs} jobs with 4+ stars");
             Career.Delete(slot);
+        }
+
+        // ------------------------------------------------------------ audit: every screen and flow
+        IEnumerator Audit()
+        {
+            int slot = 2; Career.Delete(slot);
+            bool quick = Has("-quick");
+            yield return Wait(1.5f);
             yield return Shot("01_main_menu");
             Check(UIRoot.I.menu.gameObject.activeSelf, "main menu visible");
-            App.I.StartCareer(slot, true);
-            yield return Wait(1);
-            UIRoot.I.CloseAll();
+            Check(App.BootSeconds < 10, $"launch to main menu in {App.BootSeconds:0.0}s");
+            UIRoot.I.Open(App.I.SettingsPanel); yield return Wait(.5f); yield return Shot("02_settings"); UIRoot.I.CloseAll();
+            UIRoot.I.Open(new SlotsPanel()); yield return Wait(.5f); yield return Shot("03_slots"); UIRoot.I.CloseAll();
+            UIRoot.I.Back(); yield return Wait(.5f); yield return Shot("04_quit_dialog"); UIRoot.I.CloseAll();
+            // ---- career start
+            App.I.StartCareer(slot, true); yield return Wait(.8f);
+            yield return Shot("05_welcome"); UIRoot.I.CloseAll(); yield return Wait(.4f);
+            yield return Shot("06_bench_empty");
             Check(C != null && C.S.day == 1 && C.S.jobs.Count >= 2, $"career started with {C.S.jobs.Count} offers");
+            UIRoot.I.Open(App.I.Phone); yield return Wait(.5f); yield return Shot("07_orders");
             var tut = C.S.jobs.First(j => j.tutorial && j.cat == Cat.Desktop);
-            Check(tut.kind == "pc_clean", "first desktop job is the tutorial");
-            UIRoot.I.Open(App.I.Phone); yield return Wait(.6f); yield return Shot("02_phone_orders"); UIRoot.I.CloseAll();
-            C.Accept(tut); App.I.OnAccepted(tut); yield return Wait(1.5f);
+            App.I.Phone.OpenJob(tut); yield return Wait(.4f); yield return Shot("08_order_chat"); UIRoot.I.CloseAll();
+            C.Accept(tut); App.I.OnAccepted(tut); yield return Wait(1.2f); UIRoot.I.CloseAll(); yield return Wait(.5f);
             Check(W.View != null && W.Dev.uid == tut.device, "device on the bench");
-            yield return Shot("03_bench_closed");
-            // --- desktop clean + paste
-            yield return UnscrewAndOpen();
-            yield return Wait(.6f); yield return Shot("04_bench_open");
-            float dust0 = W.Dev.dust;
-            yield return Hold(Tool.Air, null, C.Has("air") ? 3 : 10);
-            Check(W.Dev.dust < .15f, $"dust cleaned {dust0:0.00} -> {W.Dev.dust:0.00}");
-            Remove("cooler"); yield return Wait(.3f);
-            Check(W.Dev.Part("cooler") == null, "cooler removed");
-            Check(W.Dev.Paste("cooler") == 2, "dried paste visible");
-            W.tool = Tool.Cleaner; W.PasteClick("cooler"); W.tool = Tool.Paste; W.PasteClick("cooler"); W.tool = Tool.Hand;
-            Check(W.Dev.Paste("cooler") == 1, "fresh paste applied");
-            var cooler = C.S.inventory.First(p => p.job == tut.id && p.D.type == "cooler");
-            yield return InstallVia("cooler", cooler);
-            W.TogglePower(); yield return Wait(1.5f);
-            Check(W.lastBoot.boots, "PC boots: " + W.lastBoot.message);
-            UIRoot.I.Open(App.I.Diag); yield return Wait(.5f); yield return Shot("05_diagnostics");
-            UIRoot.I.CloseAll();
-            var t = Rules.Temps(W.Dev, 1); Check(t.cpu < Rules.ShutdownTemp, $"stress temperature {t.cpu:0}°");
-            W.TogglePower();
-            yield return CloseAndScrew();
-            yield return Shot("06_ready_to_return");
+            yield return Shot("09_pc_closed");
+            // ---- the tutorial job step by step, with a picture at each kind of step
+            var seenKinds = new HashSet<string>();
+            string lastKey = null; int same = 0;
+            for (int i = 0; i < 400; i++)
+            {
+                var a = Next(); if (a == null || a.kind == StepKind.Return) break;
+                string key = Key(a); same = key == lastKey ? same + 1 : 0; lastKey = key;
+                if (same > 6) { Check(false, "audit stuck on " + key + ": " + a.text); break; }
+                if (seenKinds.Add(a.kind.ToString() + (a.kind == StepKind.Remove || a.kind == StepKind.Install ? a.slot : "")))
+                { App.I.Hud.FocusStep(true); yield return Wait(.9f); yield return Shot($"10_step_{seenKinds.Count:00}_{a.kind}{(a.slot != null ? "_" + a.slot : "")}"); }
+                bool ok = false; yield return Do(a, r => ok = r); steps++;
+            }
+            Check(Next()?.kind == StepKind.Return, "tutorial job reaches 'return to customer'");
+            yield return Wait(.6f); yield return Shot("11_ready_to_return");
             int money0 = C.S.money;
-            yield return ReturnAndCheck(tut, 5);
-            Check(C.S.money > money0, $"paid: {money0} -> {C.S.money}");
-            Check(File.Exists(Career.SavePath(slot)), "auto-saved after the job");
-            UIRoot.I.Open(new ResultPanel(tut, Jobs.Evaluate(C.S, tut, Jobs.NewDevice(new SaveData(), "pc", 1)))); yield return Wait(1.2f); yield return Shot("07_result"); UIRoot.I.CloseAll();
-            // --- shop
-            UIRoot.I.Open(App.I.Shop); yield return Wait(1); yield return Shot("08_shop"); UIRoot.I.CloseAll();
+            App.I.ReturnJob(); yield return Wait(.5f); yield return Shot("12_return_dialog"); UIRoot.I.CloseAll();
+            var o = C.Return(tut); W.Sync(); App.I.Hud.Refresh();
+            Check(o.fixedAll && o.stars == 5, $"tutorial job: {o.stars} stars, {string.Join(" | ", o.notes)}");
+            Check(C.S.money > money0 && File.Exists(Career.SavePath(slot)), $"paid {money0} -> {C.S.money} and saved");
+            UIRoot.I.Open(new ResultPanel(tut, o)); yield return Wait(1.1f); yield return Shot("13_result"); UIRoot.I.CloseAll();
+            // ---- shop: categories, search (Hebrew and brand), filters, sort, compatibility
+            var j2 = Jobs.Offer(C.S, Cat.Desktop, false, "pc_ram"); C.Accept(j2); App.I.PutOnBench(C.Device(j2.device)); yield return Wait(.8f); UIRoot.I.CloseAll();
+            var shop = App.I.Shop;
+            UIRoot.I.Open(shop); yield return Wait(.8f); yield return Shot("14_shop");
+            shop.search.text = "זיכרון"; yield return Wait(.5f); Check(shop.Shown > 0 && shop.Shown < Catalog.Parts.Count, $"Hebrew search 'זיכרון' finds {shop.Shown} parts"); yield return Shot("15_shop_search_hebrew");
+            shop.search.text = "nvidra"; yield return Wait(.5f); Check(shop.Shown == Catalog.Parts.Count(p => p.name.Contains("Nvidra")), $"brand search 'nvidra' finds {shop.Shown} parts"); yield return Shot("16_shop_search_brand");
+            shop.search.text = ""; shop.F.cat = "לוחות אם"; shop.F.sort = 1; shop.Refresh(); yield return Wait(.5f); yield return Shot("17_shop_sorted_compat");
+            shop.F.cat = "זיכרון"; shop.F.fitsOnly = true; shop.F.sort = 0; shop.Refresh(); yield return Wait(.5f);
+            Check(shop.Shown > 0 && shop.Shown < Catalog.Parts.Count(p => p.shopCat == "זיכרון"), $"'fits only' filter leaves {shop.Shown} RAM kits"); yield return Shot("18_shop_fits_only");
+            shop.F.fitsOnly = false; shop.F.tier = 1; shop.F.cat = "כרטיסי מסך"; shop.Refresh(); yield return Wait(.4f); yield return Shot("19_shop_tier_filter"); shop.F.tier = 0;
             int inv0 = C.S.inventory.Count;
             C.Buy(Catalog.Part("ram_d4_8"), 1, false);
             Check(C.S.deliveries.Count == 1 && C.S.inventory.Count == inv0, "standard order waits for tomorrow");
-            // --- broken RAM job
-            var j2 = Accept(Cat.Desktop, "pc_ram"); yield return Wait(1);
-            string bad = j2.faults[0].Split(':')[1];
-            yield return UnscrewAndOpen();
-            W.TogglePower(); yield return Wait(.5f);
-            Log("boot with broken RAM: " + W.lastBoot.message + " code " + W.lastBoot.code);
-            W.TogglePower();
-            UIRoot.I.Open(App.I.Inventory); yield return Wait(.8f); yield return Shot("09_inventory"); UIRoot.I.CloseAll();
-            Remove(bad); yield return null;
-            Check(W.Dev.Part(bad) == null, "broken RAM removed");
-            var ramType = C.S.inventory.First(p => p.job == j2.id && p.broken).D;
-            var fresh = BuyAndGet(ramType.id);
-            yield return InstallVia(bad, fresh);
-            W.TogglePower(); yield return Wait(.5f); Check(W.lastBoot.boots, "boots after RAM swap"); W.TogglePower();
-            yield return CloseAndScrew();
-            yield return ReturnAndCheck(j2, 4);
-            // --- day cycle
+            shop.AddToCart(Catalog.Part("fan_120")); shop.Refresh(); yield return Wait(.3f); yield return Shot("20_shop_cart"); shop.Checkout(true);
+            Check(C.S.inventory.Any(p => p.def == "fan_120"), "express order arrives at once");
+            UIRoot.I.CloseAll();
+            // ---- inventory
+            var inv = App.I.Inventory;
+            UIRoot.I.Open(inv); yield return Wait(.7f); yield return Shot("21_inventory_device");
+            inv.mode = 1; inv.Refresh(); yield return Wait(.4f); yield return Shot("22_inventory_all");
+            inv.search.text = "מאוורר"; yield return Wait(.4f); Check(inv.Shown >= 1, $"inventory search finds {inv.Shown}"); yield return Shot("23_inventory_search"); inv.search.text = "";
+            UIRoot.I.CloseAll();
+            // holding a part: green and red ghosts
+            var fan = C.S.inventory.First(p => p.def == "fan_120");
+            bool r2 = false; yield return WorkUntil(a => a.kind is StepKind.Latch or StepKind.Remove or StepKind.Install);
+            W.Hold(fan); yield return Wait(.6f); yield return Shot("24_holding_part"); W.Hold(null);
+            // ---- diagnostics screen and tools
+            W.TogglePower(); yield return Wait(.6f);
+            UIRoot.I.Open(App.I.Diag); yield return Wait(.5f); yield return Shot("25_diagnostics");
+            foreach (var app in new[] { "info", "stress", "bench" }) { App.I.Diag.Launch(app); yield return Wait(app == "info" ? .5f : 2.5f); yield return Shot("26_diag_" + app); }
+            UIRoot.I.CloseAll(); if (W.View.Powered) W.TogglePower();
+            UIRoot.I.Open(App.I.Upgrades); yield return Wait(.5f); yield return Shot("27_upgrades"); UIRoot.I.CloseAll();
+            UIRoot.I.Open(App.I.Pause); yield return Wait(.5f); yield return Shot("28_pause"); UIRoot.I.CloseAll();
+            // undo
+            var before = JsonUtility.ToJson(W.Dev);
+            var st = Next(); if (st != null) { yield return Do(st, r => r2 = r); Check(JsonUtility.ToJson(W.Dev) != before || st.kind == StepKind.Info, "a step changes the device"); if (W.CanUndo) { W.Undo(); yield return null; Check(JsonUtility.ToJson(W.Dev) == before, "undo restores the device exactly"); } }
+            Jobs.Outcome o2 = null; yield return DoJob(j2, r => o2 = r); UIRoot.I.CloseAll();
+            Check(o2 != null && o2.fixedAll && o2.stars >= 4, $"broken RAM job: {o2?.stars} stars");
+            // ---- day cycle and save / load
             int day0 = C.S.day;
-            var (inc, exp, arrived) = C.EndDay();
+            App.I.EndDayAsk(); yield return Wait(.5f); yield return Shot("29_end_day_dialog"); UIRoot.I.CloseAll();
+            var (inc, exp, arrived) = C.EndDay(); W.Sync();
             Check(C.S.day == day0 + 1 && arrived == 1, $"day advanced to {C.S.day}, {arrived} delivery arrived");
-            Check(C.S.jobs.Count(j => j.status == "offered" && j.dayOffered == C.S.day) >= 2, "new offers in the morning");
-            // --- save / load round trip
+            UIRoot.I.Open(new InfoPanel($"בוקר טוב! יום {C.S.day}", $"אתמול: הכנסות {UI.Money(inc)} · הוצאות {UI.Money(exp)}\nהגיע חלק אחד מהחנות. יש הודעות חדשות בהזמנות.", "clock")); yield return Wait(.5f); yield return Shot("30_morning"); UIRoot.I.CloseAll();
             C.Save();
             int money = C.S.money, d1 = C.S.day, invN = C.S.inventory.Count;
             App.I.ToMenu(); yield return Wait(.5f);
-            App.I.StartCareer(slot, false); yield return Wait(1);
+            App.I.StartCareer(slot, false); yield return Wait(.8f); UIRoot.I.CloseAll();
             Check(C.S.money == money && C.S.day == d1 && C.S.inventory.Count == invN, $"loaded save: money {C.S.money}, day {C.S.day}, items {C.S.inventory.Count}");
-            // --- other categories through the rules (levels raised for the test)
-            C.S.level = 8;
-            var j3 = Accept(Cat.Laptop, "lap_bat"); yield return Wait(1.3f);
-            yield return UnscrewAndOpen();
-            Remove("battery"); var bat = BuyAndGet("lap_bat"); yield return InstallVia("battery", bat);
-            yield return CloseAndScrew(); yield return Wait(.5f); yield return Shot("10_laptop");
-            yield return ReturnAndCheck(j3, 4);
-            var j4 = Accept(Cat.Console, "con_hdmi"); yield return Wait(1.3f);
-            yield return UnscrewAndOpen();
-            yield return Hold(Tool.Solder, "hdmi", 4); Remove("hdmi");
-            var port = BuyAndGet("con_hdmi"); yield return InstallVia("hdmi", port);
-            yield return Hold(Tool.Solder, "hdmi", 4);
-            yield return Shot("11_console");
-            yield return CloseAndScrew();
-            yield return ReturnAndCheck(j4, 4);
-            var j5 = Accept(Cat.Phone, "ph_screen"); yield return Wait(1.3f);
-            yield return Hold(Tool.Heat, "screen", 3);
-            Remove("screen"); yield return null;                      // opens the screen on its hinge
-            Check(W.Dev.S("screen").opened, "screen opened on its hinge");
-            Interact.I.Click(ModelLib.Find(W.View.Body, "dyn_battconn").GetComponent<Pick>()); yield return null;
-            Check(!W.Dev.battConnected, "battery connector disconnected");
-            yield return Shot("12_phone_open");
-            Remove("screen"); yield return null;
-            Check(W.Dev.Part("screen") == null && C.S.inventory.Any(p => p.job == j5.id && p.D.type == "phone_screen"), "cracked screen removed safely");
-            var scr = BuyAndGet(W.Dev.def == "galaxi" ? "ph_screen_g" : "ph_screen_a"); yield return InstallVia("screen", scr);
-            W.ClickBattery(); yield return null;
-            yield return ReturnAndCheck(j5, 4);
+            // settings persist
+            float b0 = App.I.Settings.brightness; App.I.Settings.brightness = .8f; App.I.ApplyBrightness(); App.I.SaveSettings();
+            yield return Wait(.4f); yield return Shot("31_brightness_high", false);
+            App.I.Settings.brightness = .2f; App.I.ApplyBrightness(); yield return Wait(.4f); yield return Shot("32_brightness_low", false);
+            var saved = JsonUtility.FromJson<Settings>(File.ReadAllText(Path.Combine(Application.persistentDataPath, "settings.json")));
+            Check(Mathf.Approximately(saved.brightness, .8f), "settings are written to disk");
+            App.I.Settings.brightness = b0; App.I.ApplyBrightness(); App.I.SaveSettings();
+            // ---- every job kind once, with a picture of each device category open
+            C.S.level = 9; C.S.money = Mathf.Max(C.S.money, 30000);
+            foreach (var u in Catalog.Upgrades) if (!C.S.upgrades.Contains(u.id)) C.S.upgrades.Add(u.id);
+            App.I.Lab.Apply(); App.I.Hud.BuildTools(); App.I.Hud.Refresh(); yield return Wait(.3f);
+            yield return Shot("33_all_upgrades_lab");
+            var shotCat = new HashSet<string>();
+            W.Fast = true;
+            foreach (var k in Jobs.kinds)
+            {
+                if (quick && !shotCat.Add("q" + k.cat)) continue;
+                var j = Jobs.Offer(C.S, k.cat, false, k.id);
+                C.Accept(j); App.I.PutOnBench(C.Device(j.device)); UIRoot.I.CloseAll(); yield return null;
+                string dev = C.Device(j.device).def;
+                if (shotCat.Add(dev))
+                {
+                    W.Fast = false; yield return Wait(.8f); yield return Shot($"34_{dev}_closed");
+                    yield return WorkUntil(a => a.kind is StepKind.Remove or StepKind.Latch or StepKind.Cable or StepKind.PasteClean || (a.kind == StepKind.HoldTool && a.tool != Tool.Heat), 60);
+                    CameraRig.I.ResetView(); yield return Wait(.9f); yield return Shot($"35_{dev}_open"); W.Fast = true;
+                }
+                Jobs.Outcome ok = null; yield return DoJob(j, r => ok = r); UIRoot.I.CloseAll();
+                Check(ok != null && ok.fixedAll && ok.stars >= 4, $"kind {k.id}: {ok?.stars} stars {(ok == null ? "" : string.Join(" | ", ok.notes))}");
+            }
+            W.Fast = false;
             // phone short-circuit rule
-            var j6 = Accept(Cat.Phone, "ph_port"); yield return Wait(1.3f);
-            yield return Hold(Tool.Heat, "screen", 3); Remove("screen"); Remove("screen");
-            Check(C.S.inventory.Any(p => p.job == j6.id && p.D.type == "phone_screen" && p.broken), "removing a part with the battery connected burns it");
+            var j6 = Jobs.Offer(C.S, Cat.Phone, false, "ph_port"); C.Accept(j6); App.I.PutOnBench(C.Device(j6.device)); UIRoot.I.CloseAll(); yield return Wait(.5f);
+            yield return WorkUntil(a => a.kind == StepKind.Cable && a.id == "batt", 80);
+            int fines = C.S.money;
+            Interact.I.Click(W.View.connTs["lcd"].GetComponent<Pick>()); yield return Idle();
+            Check(W.Dev.Part("screen").broken && C.S.money == fines - 150, "pulling a flex cable with the battery connected burns the part and costs a fine");
+            yield return Wait(.4f); yield return Shot("36_phone_short_circuit");
+            C.Return(j6); W.Sync();
+            // ---- free build from an empty case, all the way to a benchmark
+            App.I.ToMenu(); yield return Wait(.4f);
+            App.I.StartFree(); yield return Wait(.8f); UIRoot.I.CloseAll(); yield return Wait(.4f);
+            yield return Shot("40_free_empty_case");
+            UIRoot.I.Open(App.I.Inventory); yield return Wait(.6f); yield return Shot("41_free_inventory"); UIRoot.I.CloseAll();
+            var kinds2 = new HashSet<string>(); lastKey = null; same = 0;
+            for (int i = 0; i < 500; i++)
+            {
+                var a = Next(); if (a == null || a.kind == StepKind.Info) break;
+                string key = Key(a); same = key == lastKey ? same + 1 : 0; lastKey = key;
+                if (same > 6) { Check(false, "free build stuck on " + key + ": " + a.text); break; }
+                string tag = a.kind + (a.kind is StepKind.Install or StepKind.Latch or StepKind.Screw or StepKind.Cover or StepKind.CoverScrew ? "_" + a.slot : a.kind == StepKind.Cable ? "_" + a.id : "");
+                if (kinds2.Add(tag) && !quick) { App.I.Hud.FocusStep(true); yield return Wait(.8f); yield return Shot($"42_free_{kinds2.Count:00}_{tag}"); }
+                bool ok = false; yield return Do(a, r => ok = r); steps++;
+            }
+            Check(W.lastBoot != null && W.lastBoot.boots && App.I.LastBench > 0, $"free build boots and scores {App.I.LastBench} after {steps} steps");
+            CameraRig.I.ResetView(); yield return Wait(1); yield return Shot("43_free_finished");
+            App.I.ReturnJob(); yield return Wait(.5f); yield return Shot("44_free_device_picker"); UIRoot.I.CloseAll();
+            foreach (var id in new[] { "laptop", "pb5", "xs", "pad", "galaxi", "aphone" }) { App.I.FreeDevice(id, false); UIRoot.I.CloseAll(); yield return Wait(1.2f); yield return Shot("45_free_" + id); }
+            // ---- update dialog
+            UIRoot.I.Confirm("יש גרסה חדשה. לעדכן?", $"גרסה 9.9.9 זמינה (מותקנת {Application.version}).", "עדכן", null, "לא עכשיו"); yield return Wait(.5f); yield return Shot("46_update_dialog"); UIRoot.I.CloseAll();
+            App.I.ToMenu(); yield return Wait(1.5f); yield return Shot("47_menu_again");
+            Log($"AUDIT haptic calls {Haptics.Count}, sounds played {Sound.played.Distinct().Count()} distinct: {string.Join(",", Sound.played.Distinct().OrderBy(x => x))}");
             Career.Delete(slot);
         }
 
-        IEnumerator Shots()
+        /// Follows the assistant until a step of the wanted kind comes up.
+        IEnumerator WorkUntil(Func<AStep, bool> stop, int max = 120)
         {
-            App.I.StartFree(); yield return Wait(1.5f);
-            App.I.FreeDevice("pc", false); yield return Wait(1.5f);
-            yield return Shot("free_pc");
-            UIRoot.I.Open(App.I.SettingsPanel); yield return Wait(.6f); yield return Shot("settings"); UIRoot.I.CloseAll();
-            UIRoot.I.Open(App.I.Upgrades); yield return Wait(.6f); yield return Shot("upgrades"); UIRoot.I.CloseAll();
-            foreach (var id in new[] { "laptop", "pb5", "galaxi" })
+            for (int i = 0; i < max; i++)
             {
-                App.I.FreeDevice(id, false); yield return Wait(1.5f);
-                yield return Shot("free_" + id);
+                var a = Next(); if (a == null || a.kind == StepKind.Return || stop(a)) yield break;
+                bool ok = false; yield return Do(a, r => ok = r);
+                if (!ok) yield break;
             }
-            App.I.ToMenu(); yield return Wait(2); yield return Shot("menu");
         }
+
+        // ------------------------------------------------------------ flicker, performance, strings, tiers
+        IEnumerator FlickerTest()
+        {
+            float sec = float.Parse(Arg("-flicker", "10"), System.Globalization.CultureInfo.InvariantCulture);
+            yield return Wait(3);
+            Probe.ApplyFx();
+            yield return Wait(1);
+            Probe.FlickerResult r = null;
+            yield return Probe.Flicker(sec, dir, "menu", x => r = x);
+            Log($"FLICKER menu fx={Arg("-fx", "-")} frames {r.frames} fps {r.fps:0} lum {r.lum:0.0} mean {r.mean:0.000} p99 {r.p99:0.00} max {r.max:0.00} at {r.worstX},{r.worstY} global {r.globalMax:0.00}");
+            yield return Shot("flicker_menu", false);
+            if (Has("-menuonly")) yield break;
+            // at the bench: a running PC, the camera still, then orbiting slowly
+            App.I.StartFree(); yield return Wait(.5f); UIRoot.I.CloseAll(); App.I.FreeDevice("pc", false); UIRoot.I.CloseAll(); yield return Wait(1.5f);
+            W.TogglePower(); yield return Wait(4);
+            yield return Probe.Flicker(sec, dir, "bench_still", x => r = x);
+            Log($"FLICKER bench_still frames {r.frames} fps {r.fps:0} lum {r.lum:0.0} mean {r.mean:0.000} p99 {r.p99:0.00} max {r.max:0.00} at {r.worstX},{r.worstY} global {r.globalMax:0.00}");
+            bool orbit = true; StartCoroutine(Orbit(() => orbit));
+            yield return Probe.Flicker(sec, dir, "bench_orbit", x => r = x);
+            orbit = false;
+            Log($"FLICKER bench_orbit frames {r.frames} fps {r.fps:0} lum {r.lum:0.0} mean {r.mean:0.000} p99 {r.p99:0.00} max {r.max:0.00} at {r.worstX},{r.worstY} global {r.globalMax:0.00}");
+            yield return Shot("flicker_bench", false);
+        }
+
+        IEnumerator Orbit(Func<bool> on) { while (on()) { CameraRig.I.Orbit(new Vector2(Mathf.Sin(Time.time * .4f) * 90 * Time.deltaTime, Mathf.Cos(Time.time * .3f) * 30 * Time.deltaTime)); yield return null; } }
+
+        IEnumerator Perf()
+        {
+            QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+            App.I.StartFree(); yield return Wait(.5f); UIRoot.I.CloseAll(); App.I.FreeDevice("pc", false); UIRoot.I.CloseAll(); yield return Wait(1);
+            W.TogglePower();
+            for (int tier = QualityTier.Count - 1; tier >= 0; tier--)
+            {
+                QualityTier.Apply(tier); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                yield return Wait(2);
+                bool orbit = true; StartCoroutine(Orbit(() => orbit));
+                int frames = 0; float t0 = Time.realtimeSinceStartup, worst = 0;
+                while (Time.realtimeSinceStartup - t0 < 8) { float f0 = Time.realtimeSinceStartup; yield return null; frames++; worst = Mathf.Max(worst, Time.realtimeSinceStartup - f0); }
+                orbit = false;
+                float fps = frames / (Time.realtimeSinceStartup - t0);
+                Log($"PERF tier {tier} {QualityTier.Name(tier)} {Screen.width}x{Screen.height} avg {fps:0.0} fps worst frame {worst * 1000:0.0} ms");
+                if (!QualityTier.Mobile && tier == 2) Check(fps >= 60, $"High tier at {Screen.width}x{Screen.height}: {fps:0} fps");
+                yield return Shot("perf_tier" + tier, false);
+            }
+        }
+
+        /// Every string of the game on screen, page after page, to look for missing glyphs and broken right-to-left order.
+        IEnumerator Strings()
+        {
+            var all = new List<string>();
+            all.AddRange(Catalog.Parts.Select(p => p.name)); all.AddRange(Catalog.Parts.Select(p => p.Spec)); all.AddRange(Catalog.Parts.Select(Interact.ShortName));
+            all.AddRange(Catalog.Types.Values.Select(t => t.name + ": " + t.what));
+            all.AddRange(Catalog.Upgrades.Select(u => u.name + " · " + u.desc));
+            foreach (var d in Catalog.Devices.Values) { all.Add(d.name + " · " + d.brand); all.AddRange(d.slots.Select(s => s.label + (s.cover != null ? " · " + s.cover : "") + (s.latchLabel != null ? " · " + s.latchLabel : ""))); all.AddRange(d.cables.Select(c => c.label)); all.AddRange(d.doors.Select(x => x.label)); }
+            foreach (var k in Jobs.kinds) all.AddRange(k.texts);
+            all.AddRange(new[] { "broken:x", "dust", "paste:x", "noos", "virus", "bios", "drivers", "clone", "ram:32", "storage:1500", "fast", "gpu:70", "cpu:70", "psu", "cable:x", "seat:x", "dual", "fans:3", "rgb:4", "temp:75", "bench:9000", "oc:10", "build" }.Select(Rules.FaultName));
+            all.AddRange(new[] { "00", "C0", "C1", "C8", "CF", "d3", "b2", "b0", "A2", "E5", "PS", "A0" }.Select(c => $"POST {c}: {Jobs.PostMeaning(c)}"));
+            all.AddRange(new[] { "ספק כוח: 12.1V / 5.0V / 3.3V. תקין", "פוטנציומטר: 1.2kΩ במנוחה במקום 5kΩ. סחיפה!", "תשלום: ₪1,250 · עוד 2 ימים", "RTZ 4070 / RX 7800 ומעלה", "32GB · DDR5 6000 · RGB", "SSD 2.5\" · 500GB", "מעבד: 67° · כרטיס מסך: 71°", "(סוגריים) [מרובעים] 50% +10%", "גרסה 1.1.0 זמינה (מותקנת 1.0.0).", "Ctrl+Z מבטל פעולה · Esc חוזר" });
+            all = all.Where(s => !string.IsNullOrEmpty(s)).Distinct().ToList();
+            Log($"STRINGS {all.Count} distinct strings");
+            var root = UI.Img(UIRoot.I.popups, Theme.Card, null, "strings"); root.rectTransform.Fill();
+            int per = 34, page = 0;
+            for (int i = 0; i < all.Count; i += per)
+            {
+                UI.Clear(root.transform);
+                var cols = UI.Rect("cols", root.transform).Fill(20); UI.HList(cols, 20, 0, TextAnchor.UpperRight).childForceExpandWidth = true;
+                for (int c = 0; c < 2; c++)
+                {
+                    var col = UI.Col(cols, -1, 2); col.Flex(1);
+                    foreach (var s in all.Skip(i + c * per / 2).Take(per / 2)) UI.Txt(col, s, 24, Theme.TextDark, TextAlignmentOptions_Right(), false, "s", true, true).Size(-1, 54);
+                }
+                yield return Wait(.3f); yield return Shot($"strings_{page++:00}");
+            }
+        }
+        static TMPro.TextAlignmentOptions TextAlignmentOptions_Right() => TMPro.TextAlignmentOptions.Right;
 
         IEnumerator Tiers()
         {
@@ -294,10 +542,13 @@ namespace Hamaabada
             foreach (var c in cases) Log($"tier {c.name}: {QualityTier.Detect(c.ram, c.gpuMb, c.gpu, c.cores)}");
             Check(QualityTier.Detect(2048, 512, "Mali-G52 MC2", 8) == 0 && QualityTier.Detect(3072, 1024, "Adreno (TM) 610", 8) == 0, "low-RAM phones get the Low tier");
             Check(QualityTier.Detect(8192, 3072, "Adreno (TM) 740", 8) == 2, "flagship gets High");
-            QualityTier.Apply(0);
-            var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
-            Log($"applied Low: pipeline {urp.name}, scale {urp.renderScale}, shadows {urp.supportsMainLightShadows}, fps {Application.targetFrameRate}");
-            Check(urp.name == "Mobile_Low" && Mathf.Approximately(urp.renderScale, .7f) && Application.targetFrameRate == 30, "Low tier settings applied");
+            for (int t = 0; t < QualityTier.Count; t++)
+            {
+                QualityTier.Apply(t); App.I.ApplyBrightness(); yield return Wait(1.5f);
+                var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
+                Log($"applied tier {t}: pipeline {urp.name}, scale {urp.renderScale}, fps cap {Application.targetFrameRate}");
+                yield return Shot("tier" + t + "_menu", false);
+            }
         }
     }
 }

@@ -17,8 +17,8 @@ namespace Hamaabada.EditorTools
     /// Everything that sets the project up and builds it runs from the command line through tools/run.sh.
     public static partial class BuildTools
     {
-        public const string Version = "1.0.0";
-        public const int AndroidCode = 1;
+        public const string Version = "1.1.0";
+        public const int AndroidCode = 2;
         public const string ScenePath = "Assets/Scenes/Main.unity";
 
         // ---------------------------------------------------------------- setup
@@ -48,10 +48,14 @@ namespace Hamaabada.EditorTools
             Debug.Log("SETUP tmp imported " + Directory.Exists("Assets/TextMesh Pro"));
         }
 
+        /// Compiles the scripts and exits (used to check for errors).
+        public static void Compile() { Debug.Log("SETUP compiled"); }
+
         public static void Pipes() { Pipelines(); AssetDatabase.SaveAssets(); Debug.Log("SETUP OK pipelines"); }
 
         /// Rebuilds only the scene (after the lab layout changes).
         public static void Scene() { LabBuilder.BuildScene(); AssetDatabase.SaveAssets(); Debug.Log("SETUP OK scene"); }
+        public static void FontsOnly() { Fonts(); AssetDatabase.SaveAssets(); Debug.Log("SETUP OK fonts"); }
         public static void Mats() { Materials(); AssetDatabase.SaveAssets(); AssetDatabase.ImportAsset("Assets/Resources/Models", ImportAssetOptions.ImportRecursive | ImportAssetOptions.ForceUpdate); Debug.Log("SETUP OK materials"); }
 
         // ---------------------------------------------------------------- render pipelines
@@ -84,7 +88,8 @@ namespace Hamaabada.EditorTools
                 AssetDatabase.AddObjectToAsset(f, data);
                 data.rendererFeatures.Add(f);
                 var fs = new SerializedObject(f);
-                Prop(fs, "m_Settings.Intensity", 1.6f); Prop(fs, "m_Settings.Radius", 0.06f); Prop(fs, "m_Settings.DirectLightingStrength", 0.3f);
+                Prop(fs, "m_Settings.Intensity", .9f); Prop(fs, "m_Settings.Radius", 0.05f); Prop(fs, "m_Settings.DirectLightingStrength", 0.25f);
+                Prop(fs, "m_Settings.AOMethod", 1);   // interleaved gradient: a fixed pattern, not noise that changes every frame
                 Prop(fs, "m_Settings.Downsample", false);
                 fs.ApplyModifiedPropertiesWithoutUndo();
                 AssetDatabase.TryGetGUIDAndLocalFileIdentifier(f, out string _, out long id);
@@ -222,7 +227,7 @@ namespace Hamaabada.EditorTools
             Mat("M_SteelBlack", C(.05f, .052f, .058f), .4f, .48f);
             Mat("M_SteelWhite", C(.82f, .83f, .85f), .2f, .55f);
             Mat("M_SteelGrey", C(.30f, .32f, .35f), .8f, .5f, "brushed", 2);
-            Mat("M_Glass", C(.10f, .12f, .14f, .22f), 0, .96f, mode: Mode.Fade);
+            Mat("M_Glass", C(.35f, .5f, .56f, .13f), 0, .97f, mode: Mode.Fade);
             Mat("M_GlassBlack", C(.01f, .012f, .015f), 0, .95f);
             Mat("M_BackGlass", C(.12f, .2f, .32f), .2f, .92f);
             Mat("M_Mesh", C(.06f, .06f, .065f), .3f, .35f, mode: Mode.Clip, albedo: "Assets/Art/Gen/mesh_hex.png", tile: 8);
@@ -248,7 +253,7 @@ namespace Hamaabada.EditorTools
             Mat("M_FanHub", Color.white, 0, .5f, "fan_hub");
             Mat("M_RGB", C(.02f, .02f, .02f), 0, .6f, emit: C(0, 2.6f, 2.2f));
             Mat("M_RGB2", C(.02f, .02f, .02f), 0, .6f, emit: C(2.8f, 1.1f, .25f));
-            Mat("M_LightPanel", C(.9f, .9f, .9f), 0, .5f, emit: C(4f, 3.8f, 3.5f));
+            Mat("M_LightPanel", C(.95f, .95f, .95f), 0, .3f, emit: C(1.6f, 1.56f, 1.5f));
             Mat("M_PCB_MB", Color.white, 0, 1, "pcb_mb");
             Mat("M_PCB_MB2", Color.white, 0, 1, "pcb_mb2");
             Mat("M_PCB_MB3", Color.white, 0, 1, "pcb_mb3");
@@ -271,15 +276,26 @@ namespace Hamaabada.EditorTools
             Mat("M_Flex", C(.8f, .45f, .08f), 0, .65f);
             Mat("M_BenchWood", Color.white, 0, .6f, "bench_wood", 1);
             Mat("M_Pegboard", Color.white, 0, .4f, "pegboard", 4);
-            Mat("M_EsdMat", C(.25f, .55f, .62f), 0, .2f, "rubber", 3, bump: .4f);
+            Mat("M_EsdMat", C(.2f, .46f, .55f), 0, .15f, "rubber", 3, bump: .4f);
             Mat("M_AirCan", C(.15f, .35f, .8f), .3f, .6f);
             Mat("M_Floor", Color.white, 0, .55f, "floor_terrazzo", 3);
-            Mat("M_Wall", C(.36f, .42f, .5f), 0, .5f, "wall_plaster", 2, bump: .6f);
-            Mat("M_WallDark", C(.16f, .19f, .24f), 0, .45f, "wall_grey", 2, bump: .6f);
-            Mat("M_Ceiling", C(.75f, .75f, .76f), 0, .3f, "white_plaster_02".Length > 0 ? "wall_plaster" : null, 2);
+            Mat("M_Wall", C(.9f, .9f, .87f), 0, .25f, "wall_plaster", 2, bump: .5f);
+            Mat("M_WallDark", C(.42f, .66f, .68f), 0, .25f, "wall_grey", 2, bump: .5f);
+            Mat("M_Ceiling", C(.95f, .95f, .95f), 0, .15f, "white_plaster_02".Length > 0 ? "wall_plaster" : null, 2);
             Mat("M_DarkWood", Color.white, 0, .55f, "dark_wood", 2);
-            Mat("M_Window", Color.black, 0, .95f, emit: Color.white * .9f, albedo: "Assets/Art/Gen/window_night.png");
-            Mat("M_Dust", C(.58f, .56f, .53f, 1f), 0, .05f, mode: Mode.Fade, albedo: "Assets/Art/Gen/dust.png", tile: 5);
+            Mat("M_Window", Color.black, 0, .3f, emit: Color.white * 1.5f, albedo: File.Exists("Assets/Art/Gen/window_day.png") ? "Assets/Art/Gen/window_day.png" : "Assets/Art/Gen/window_night.png");
+            Mat("M_PasteBlob", C(.82f, .83f, .85f), .2f, .6f);
+            {   // soft additive-free particle for dust puffs, solder smoke and sparks
+                string pp = "Assets/Resources/Materials/FX_Particle.mat";
+                var pm = AssetDatabase.LoadAssetAtPath<Material>(pp);
+                var psh = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+                if (pm == null) { pm = new Material(psh); AssetDatabase.CreateAsset(pm, pp); }
+                pm.shader = psh; pm.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Resources/UI/glow.png")); pm.SetColor("_BaseColor", Color.white);
+                pm.SetFloat("_Surface", 1); pm.SetFloat("_Blend", 0); pm.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); pm.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha); pm.SetFloat("_ZWrite", 0);
+                pm.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); pm.renderQueue = 3000; pm.SetOverrideTag("RenderType", "Transparent");
+                EditorUtility.SetDirty(pm);
+            }
+            Mat("M_Dust", C(.74f, .72f, .68f, 1f), 0, .05f, mode: Mode.Fade, albedo: "Assets/Art/Gen/dust.png", tile: 5);
             Mat("M_PasteFresh", Color.white, .3f, .7f, mode: Mode.Fade, albedo: "Assets/Art/Gen/paste_fresh.png");
             Mat("M_PasteDry", Color.white, 0, .2f, mode: Mode.Fade, albedo: "Assets/Art/Gen/paste_dry.png");
             Mat("M_Crack", Color.white, 0, .9f, mode: Mode.Fade, albedo: "Assets/Art/Gen/crack.png");
@@ -305,7 +321,9 @@ namespace Hamaabada.EditorTools
                 var e = (Dictionary<string, object>)entry.Value;
                 string Get(string k) => e.TryGetValue(k, out var v) ? v as string : null;
                 bool alpha = e.TryGetValue("alpha", out var av) && av is bool ab && ab;
-                Mat(entry.Key, Color.white, 0, 1, albedo: Get("albedo"), normal: Get("normal"), mask: Get("mask"), mode: alpha ? Mode.Clip : Mode.Opaque);
+                var dm = Mat(entry.Key, Color.white, 0, 1, albedo: Get("albedo"), normal: Get("normal"), mask: Get("mask"), mode: alpha ? Mode.Clip : Mode.Opaque);
+                // glossy paper and enamel glint and flash under the bench light: keep the decor matte
+                if (entry.Key.Contains("notepads") || entry.Key.Contains("picture_frame")) { dm.SetFloat("_Smoothness", .25f); dm.SetFloat("_SpecularHighlights", 0); dm.EnableKeyword("_SPECULARHIGHLIGHTS_OFF"); }
             }
             // fix normal map import for decor textures named *_normal.jpg (importer handles "normal" in name)
             Debug.Log("SETUP materials");
@@ -329,7 +347,7 @@ namespace Hamaabada.EditorTools
         {
             string heb = ""; for (char c = 'א'; c <= 'ת'; c++) heb += c;
             heb += "־׳״";
-            foreach (var f in new[] { "Rubik-400", "Rubik-500", "Rubik-700", "Rubik-800", "Heebo-400", "Heebo-700" })
+            foreach (var f in new[] { "DejaVuSans", "Rubik-400", "Rubik-500", "Rubik-700", "Rubik-800", "Heebo-400", "Heebo-700" })
             {
                 string path = "Assets/Resources/Fonts/" + f + " SDF.asset";
                 AssetDatabase.DeleteAsset(path);
@@ -339,8 +357,10 @@ namespace Hamaabada.EditorTools
                 AssetDatabase.CreateAsset(fa, path);
                 fa.atlasTextures[0].name = f + " Atlas"; AssetDatabase.AddObjectToAsset(fa.atlasTextures[0], fa);
                 fa.material.name = f + " Material"; AssetDatabase.AddObjectToAsset(fa.material, fa);
-                fa.TryAddCharacters(heb + Chars, out string missing);
+                fa.TryAddCharacters(heb + Chars + (f == "DejaVuSans" ? "·ΩµΩ→←↑↓✓★∞≥≤≈™®©½¼" : "·"), out string missing);
                 if (!string.IsNullOrEmpty(missing)) Debug.LogWarning("FONT " + f + " missing: " + missing);
+                // glyphs the Hebrew fonts lack (Ω, arrows, ∞) come from DejaVu Sans
+                if (f != "DejaVuSans") fa.fallbackFontAssetTable = new List<TMP_FontAsset> { AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Resources/Fonts/DejaVuSans SDF.asset") };
                 EditorUtility.SetDirty(fa);
             }
             AssetDatabase.SaveAssets();
@@ -349,7 +369,8 @@ namespace Hamaabada.EditorTools
             var so = new SerializedObject(settings);
             so.FindProperty("m_defaultFontAsset").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Resources/Fonts/Rubik-500 SDF.asset");
             var fb = so.FindProperty("m_fallbackFontAssets");
-            fb.arraySize = 1; fb.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Resources/Fonts/Heebo-400 SDF.asset");
+            fb.arraySize = 2; fb.GetArrayElementAtIndex(0).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Resources/Fonts/Heebo-400 SDF.asset");
+            fb.GetArrayElementAtIndex(1).objectReferenceValue = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Resources/Fonts/DejaVuSans SDF.asset");
             var p = so.FindProperty("m_defaultFontAssetPath"); if (p != null) p.stringValue = "Fonts/";
             so.ApplyModifiedPropertiesWithoutUndo();
             Debug.Log("SETUP fonts");

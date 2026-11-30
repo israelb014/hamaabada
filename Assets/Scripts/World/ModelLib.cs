@@ -21,11 +21,36 @@ namespace Hamaabada
 
         public static GameObject Spawn(string name, Transform parent = null)
         {
+            if (name != null && name.StartsWith("proc_")) return ProcModel(name, parent);
             var src = Prefab(name);
             var g = src ? Object.Instantiate(src) : new GameObject(name);
             g.name = name;
             Normalize(g.transform);
             if (parent) { g.transform.SetParent(parent, false); g.transform.localPosition = Vector3.zero; g.transform.localRotation = Quaternion.identity; }
+            return g;
+        }
+
+        /// Small parts built from primitives (no model file).
+        static GameObject ProcModel(string name, Transform parent)
+        {
+            var g = new GameObject(name);
+            if (parent) g.transform.SetParent(parent, false);
+            void Box(string n, Vector3 size, Vector3 pos, string mat)
+            {
+                var b = GameObject.CreatePrimitive(PrimitiveType.Cube); Object.Destroy(b.GetComponent<Collider>());
+                b.name = n; b.transform.SetParent(g.transform, false); b.transform.localScale = size; b.transform.localPosition = pos;
+                b.GetComponent<Renderer>().sharedMaterial = Resources.Load<Material>("Materials/" + mat);
+            }
+            switch (name)
+            {
+                case "proc_phshield":   // stamped steel plate over the connectors
+                    Box("plate", new Vector3(.05f, .0005f, .034f), new Vector3(0, .00025f, 0), "M_Nickel");
+                    Box("rib", new Vector3(.04f, .0004f, .004f), new Vector3(0, .0007f, .008f), "M_Nickel");
+                    Box("rib2", new Vector3(.04f, .0004f, .004f), new Vector3(0, .0007f, -.008f), "M_Nickel");
+                    Box("mark", new Vector3(.012f, .0002f, .005f), new Vector3(-.012f, .0006f, 0), "M_Chip");
+                    break;
+                default: Box("body", new Vector3(.02f, .004f, .02f), new Vector3(0, .002f, 0), "M_PlasticBlack"); break;
+            }
             return g;
         }
 

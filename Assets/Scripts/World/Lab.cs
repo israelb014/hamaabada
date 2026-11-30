@@ -21,10 +21,10 @@ namespace Hamaabada
                 var t = g.AddComponent<TextMeshPro>();
                 t.font = UI.Bold; t.fontSize = 3.2f; t.alignment = TextAlignmentOptions.Center; t.text = "הדבעמה";   // plain TMP draws left to right, so the Hebrew word is stored reversed
                 t.rectTransform.sizeDelta = new Vector2(3, 1);
-                var m = new Material(t.fontSharedMaterial);
-                m.SetColor("_FaceColor", new Color(.2f, 1f, .9f) * 3.5f);
+                t.ForceMeshUpdate();
+                var m = t.fontMaterial;   // an instance of the atlas material that already holds every glyph of the word
+                m.SetColor("_FaceColor", new Color(.2f, 1f, .9f) * 2.2f);
                 if (m.HasProperty("_GlowColor")) { m.EnableKeyword("GLOW_ON"); m.SetColor("_GlowColor", new Color(.2f, 1, .9f, .6f)); m.SetFloat("_GlowOuter", .4f); m.SetFloat("_GlowPower", .5f); }
-                t.fontSharedMaterial = m;
             }
         }
 

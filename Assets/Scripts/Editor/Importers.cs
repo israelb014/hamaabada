@@ -90,7 +90,12 @@ namespace Hamaabada.EditorTools
                 a.overridden = true; a.maxTextureSize = assetPath.Contains("/Decor/") ? 512 : 1024; a.format = TextureImporterFormat.ASTC_6x6;
                 t.SetPlatformTextureSettings(a);
             }
-            if (assetPath.StartsWith("Assets/Resources/UI"))
+            if (assetPath.StartsWith("Assets/Resources/UI/cursors"))
+            {
+                t.textureType = TextureImporterType.Cursor; t.mipmapEnabled = false; t.alphaIsTransparency = true; t.isReadable = true;
+                t.textureCompression = TextureImporterCompression.Uncompressed;
+            }
+            else if (assetPath.StartsWith("Assets/Resources/UI"))
             {
                 t.textureType = TextureImporterType.Sprite; t.mipmapEnabled = false; t.alphaIsTransparency = true;
                 t.spriteImportMode = SpriteImportMode.Single;

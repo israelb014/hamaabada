@@ -11,14 +11,14 @@ namespace Hamaabada
         static readonly string[] Last = { "כהן", "לוי", "מזרחי", "פרץ", "ביטון", "אברהם", "דהן", "אוחיון", "פרידמן", "שטרן", "אזולאי", "גבאי", "וקנין", "רוזן", "חדד", "סויסה", "אלמוג", "שמעוני", "קפלן", "חורי", "עבאס", "פטרוב", "קוזלוב", "בן דוד", "אשכנזי", "ממן", "טייב", "סלים" };
         static readonly string[] Cities = { "רמלה", "לוד", "רחובות", "מודיעין", "נס ציונה", "ראשון לציון", "באר יעקב", "שוהם", "יבנה", "גדרה", "קריית עקרון", "גני תקווה" };
 
-        class Kind
+        public class Kind
         {
             public string id; public Cat cat; public int labor, xp, level = 1, deadline = 2;
             public string[] texts; public string[] faults; public bool clear;
             public System.Func<string[]> pick;   // optional: random fault choice
         }
 
-        static readonly List<Kind> kinds = new()
+        public static readonly List<Kind> kinds = new()
         {
             // desktops
             new Kind { id = "pc_clean", cat = Cat.Desktop, labor = 180, xp = 40, clear = true, faults = new[] { "dust", "paste:cooler" },
@@ -91,14 +91,22 @@ namespace Hamaabada
         public static bool Unlocked(SaveData s, Cat c) => s.free || s.level >= Catalog.CategoryLevel[(int)c];
 
         // ------------------------------------------------------------ devices
-        static PartInst NewPart(SaveData s, string def) => new PartInst { uid = "p" + (s.nextId++), def = def };
+        static PartInst NewPart(SaveData s, string def) => new PartInst { uid = "p" + (s.nextId++), def = def, used = true };
+
+        public static DeviceState EmptyCase(SaveData s, bool open)
+        {
+            var d = new DeviceState { uid = "d" + (s.nextId++), def = "pc", os = false };
+            foreach (var door in d.D.doors) d.doors.Add(new DoorState { obj = door.obj, open = open && door.obj == "door_side", screwsOut = Enumerable.Repeat(open && door.obj == "door_side", door.screws).ToArray() });
+            Rules.Migrate(d);
+            return d;
+        }
 
         public static DeviceState NewDevice(SaveData s, string defId, int tier)
         {
             var d = new DeviceState { uid = "d" + (s.nextId++), def = defId };
             var D = d.D;
             foreach (var door in D.doors) d.doors.Add(new DoorState { obj = door.obj, screwsOut = new bool[door.screws] });
-            void Put(string slot, string part) { if (part != null) d.S(slot).part = NewPart(s, part); }
+            void Put(string slot, string part) { if (part != null) d.slots.Add(new SlotState { slot = slot, part = NewPart(s, part) }); }
             switch (D.cat)
             {
                 case Cat.Desktop:
@@ -115,7 +123,6 @@ namespace Hamaabada
                     Put("ssd", b[6]); Put("psu", b[7]); Put("m2", b[8]);
                     Put("fan_f0", "fan_120"); Put("fan_r", "fan_120"); if (tier >= 2) Put("fan_f1", "fan_120");
                     d.SetPaste("cooler", 1);
-                    d.cables.AddRange(Rules.NeededCables(d));
                     break;
                 case Cat.Laptop:
                     Put("battery", "lap_bat"); Put("ram_0", "lap_ram8"); if (tier > 1) Put("ram_1", "lap_ram8");
@@ -131,9 +138,13 @@ namespace Hamaabada
                 case Cat.Phone:
                     bool g = defId == "galaxi";
                     Put("screen", g ? "ph_screen_g" : "ph_screen_a"); Put("battery", g ? "ph_bat_g" : "ph_bat_a"); Put("port", "ph_port");
-                    Put("camera", "ph_cam"); Put("back", g ? "ph_back_g" : "ph_back_a");
+                    Put("camera", "ph_cam"); Put("back", g ? "ph_back_g" : "ph_back_a"); Put("shield", "ph_shield");
                     break;
             }
+            Rules.Migrate(d);
+            foreach (var st in d.slots) for (int i = 0; i < st.screws.Length; i++) st.screws[i] = st.part != null;
+            d.cables.Clear(); d.cables.AddRange(Rules.NeededCables(d));
+            d.battConnected = true;
             d.dust = Random.Range(.05f, .25f);
             return d;
         }
@@ -197,14 +208,15 @@ namespace Hamaabada
             }
             // a GPU upgrade on a small PSU also needs a PSU upgrade
             if (k.id == "pc_gpuup" && d.Part("psu")?.D.psu < 650) { j.faults.Add("psu"); partsCost += 520; }
-            j.pay = Mathf.RoundToInt((k.labor + partsCost * 1.25f) / 10f) * 10;
+            // the physical work takes longer than in 1.0.0, so labour is worth more
+            j.pay = Mathf.RoundToInt((k.labor * 1.25f + partsCost * 1.25f) / 10f) * 10;
             j.xp = k.xp + (tutorial ? 20 : 0);
             j.title = k.texts[Random.Range(0, k.texts.Length)];
             if (tutorial) j.title = k.texts[0];
             var dev = d.D;
             j.chat.Add(new ChatLine { text = "שלום! הגעתי אליכם דרך המלצה." });
             j.chat.Add(new ChatLine { text = $"יש לי {dev.name}{(dev.cat == Cat.Desktop || dev.cat == Cat.Laptop ? "" : $" של {dev.brand}")}. {j.title}" });
-            j.chat.Add(new ChatLine { text = $"אני מ{j.city}. כמה זה יעלה? מוכן לשלם ₪{j.pay:N0}, אם אפשר תוך {j.deadline} ימים." });
+            j.chat.Add(new ChatLine { text = $"אני מ{j.city}. מוכן לשלם {UI.Money(j.pay)}, אם אפשר תוך {j.deadline} ימים." });
             s.jobs.Add(j); s.devices.Add(d);
             return j;
         }
@@ -230,11 +242,11 @@ namespace Hamaabada
                 if (t is "phone_screen" or "phone_back" or "laptop_screen") j.seen.Add(p[1]);   // cracks are visible
             }
             j.chat.Add(new ChatLine { me = true, text = "סגור, תביא אותו. נטפל בזה." });
-            j.chat.Add(new ChatLine { text = "מעולה, תודה! 🙏".Replace("🙏", "") });
+            j.chat.Add(new ChatLine { text = "מעולה, תודה!" });
         }
 
         // ------------------------------------------------------------ return
-        public class Outcome { public int pay, stars, xp; public List<string> notes = new(); public bool fixedAll; }
+        public class Outcome { public int pay, stars, xp, tip; public List<string> notes = new(); public bool fixedAll; }
 
         public static Outcome Evaluate(SaveData s, Job j, DeviceState d)
         {
@@ -268,6 +280,7 @@ namespace Hamaabada
                 if (cur != null && cur.uid == kv[1]) continue;
                 var type = d.D.Slot(kv[0]).type;
                 if (j.faults.Contains("broken:" + kv[0]) || upgradeTypes.Contains(type)) continue;
+                if (d.AllParts().Any(p => p.uid == kv[1])) continue;   // the same part in another slot
                 if (cur == null) { stars -= 2; factor -= .3f; o.notes.Add("חסר רכיב שהיה במכשיר: " + d.D.Slot(kv[0]).label); continue; }
                 stars -= 1; factor -= .15f; o.notes.Add("הוחלף בלי צורך: " + d.D.Slot(kv[0]).label + " (הלקוח לא ביקש)");
             }
@@ -281,125 +294,12 @@ namespace Hamaabada
             return o;
         }
 
-        // ------------------------------------------------------------ hints
-        static string DoorStep(DeviceState d, DoorDef door)
-        {
-            var ds = d.Door(door.obj);
-            if (door.side != Side.Any && Rules.Facing(d) != door.side) return "הפוך את המכשיר (כפתור ההיפוך) כדי להגיע ל" + door.label;
-            int left = ds.screwsOut.Count(x => !x);
-            if (left > 0) return $"שחרר את {left} הברגים של ה{door.label} (לחץ על כל בורג)";
-            return $"הסר את ה{door.label} (לחץ עליו)";
-        }
-
-        static string Access(DeviceState d, SlotDef s)
-        {
-            if (s.side != Side.Any && Rules.Facing(d) != s.side) return "הפוך את המכשיר (כפתור ההיפוך בצד)";
-            if (d.D.cat != Cat.Phone && s.side != Side.Top)
-                foreach (var door in d.D.doors)
-                    if (!d.Door(door.obj).open && (door.side == Side.Any || door.side == s.side)) return DoorStep(d, door);
-            return null;
-        }
-
-        static string RemoveSteps(DeviceState d, SlotDef s)
-        {
-            var a = Access(d, s); if (a != null) return a;
-            if (s.needsBatteryOut && d.Part("battery") != null) return "בטיחות קודם: הפוך את המחשב והוצא את הסוללה";
-            foreach (var b in Rules.Blockers(d, s)) { var r = RemoveSteps(d, b); return r ?? $"הוצא את {b.label}"; }
-            var cb = Rules.CableBlockers(d, s); if (cb.Count > 0) return $"נתק את ה{cb[0].label} (לחץ על המחבר)";
-            var st = d.S(s.id);
-            if (s.fasten == "heat" && st.fastened) return $"בחר את אקדח החום והחזק אותו על {s.label} עד שהדבק מתרכך";
-            if (s.fasten == "solder" && st.fastened) return $"בחר את המלחם והחזק אותו על {s.label} כדי לשחרר את ההלחמה";
-            if (s.hinge && !st.opened) return $"לחץ על {s.label} כדי לפתוח אותו";
-            if (d.D.cat == Cat.Phone && d.battConnected && s.electric) return "נתק את מחבר הסוללה (המחבר השחור הקטן על הלוח) לפני שמוציאים רכיבים!";
-            return null;
-        }
-
-        public static string Hint(SaveData s, Job j, DeviceState d, BootResult lastBoot, bool poweredOnce)
-        {
-            var D = d.D;
-            foreach (var f in j.faults)
-            {
-                if (Rules.FaultFixed(d, f)) continue;
-                var p = f.Split(':');
-                switch (p[0])
-                {
-                    case "dust":
-                    {
-                        var a = d.D.doors.Count > 0 ? Access(d, d.D.slots[0]) : null; if (a != null) return a;
-                        return s.upgrades.Contains("air") ? "בחר את מדחס האוויר והחזק אותו על המכשיר כדי לנקות את האבק" : "בחר את המברשת והחזק אותה על המכשיר כדי לנקות את האבק (מדחס אוויר מהיר יותר)";
-                    }
-                    case "paste":
-                    {
-                        var sd = D.Slot(p[1]);
-                        if (d.Part(sd.id) != null) { var r = RemoveSteps(d, sd); return r ?? $"הוצא את {sd.label} כדי להגיע למשחה התרמית"; }
-                        int ps = d.Paste(sd.id);
-                        if (ps == 2 || ps == 3) return "בחר את כלי הניקוי (אלכוהול) ולחץ על המעבד כדי לנקות את המשחה הישנה";
-                        if (ps == 0) return "בחר את המשחה התרמית ולחץ על המעבד כדי למרוח שכבה חדשה";
-                        break;
-                    }
-                    case "noos": if (Rules.NotClosed(d) == null || d.D.cat == Cat.Desktop) return "פתח את מסך הבדיקות (כפתור המסך) ובחר 'התקנת מערכת הפעלה'"; break;
-                    case "virus": return poweredOnce ? "פתח את מסך הבדיקות והפעל 'סריקת וירוסים'" : "הדלק את המחשב ופתח את מסך הבדיקות";
-                    case "ram": return $"התקן זיכרון נוסף מהמלאי (סה\"כ לפחות {p[1]}GB). חסר במלאי? קנה בחנות בקטגוריית זיכרון";
-                    case "storage": return $"הוסף כונן כך שיהיו לפחות {int.Parse(p[1]) / 1000f:0.#}TB (חנות, אחסון)";
-                    case "gpu": { var g = d.Part("gpu"); if (g != null && g.D.perf < int.Parse(p[1])) { var r = RemoveSteps(d, D.Slot("gpu")); return r ?? "הוצא את כרטיס המסך הישן"; } return "התקן כרטיס מסך חזק (RTZ 4070 / RX 7800 ומעלה)"; }
-                    case "psu": { var r = d.Part("psu") != null ? RemoveSteps(d, D.Slot("psu")) : null; return r ?? (d.Part("psu") != null ? "ספק הכוח חלש מדי לכרטיס החדש: הוצא אותו" : "התקן ספק כוח של 750W ומעלה"); }
-                    case "broken":
-                    {
-                        var sd = D.Slot(p[1]);
-                        var part = d.Part(sd.id);
-                        bool known = j.seen.Contains(sd.id) || j.tutorial || IsClear(j);
-                        if (part != null && part.broken && !known)
-                        {
-                            if (!poweredOnce) return D.cat == Cat.Phone && Rules.Facing(d) != Side.Front ? "הפוך את הטלפון ובדוק אותו" : "הדלק את המכשיר (כפתור ההפעלה) כדי לראות מה קורה";
-                            return DiagnoseHint(s, d, sd, lastBoot);
-                        }
-                        if (part != null) { var r = RemoveSteps(d, sd); return r ?? $"הוצא את {sd.label} התקול (לחץ עליו)"; }
-                        var a = Access(d, sd); if (a != null) return a;
-                        bool have = s.free || s.inventory.Any(x => !x.broken && Catalog.Fits(x.D, sd, D));
-                        return have ? $"פתח את המלאי וגרור {sd.label} חדש למקום המסומן" : $"אין במלאי {sd.label} מתאים: הזמן מהחנות (משלוח אקספרס מגיע מיד)";
-                    }
-                }
-            }
-            // everything fixed: put it back together
-            var missing = Rules.NotClosed(d);
-            if (missing != null) return "מה שנשאר: " + missing;
-            return "הכול מוכן! לחץ 'החזר ללקוח' בכרטיס העבודה";
-        }
-
-        static bool IsClear(Job j) => kinds.FirstOrDefault(k => k.id == j.kind)?.clear ?? false;
-
-        static string DiagnoseHint(SaveData s, DeviceState d, SlotDef sd, BootResult b)
-        {
-            switch (d.D.cat)
-            {
-                case Cat.Desktop:
-                    if (b != null && !b.powers) return s.upgrades.Contains("meter") ? "שום דבר לא נדלק: בדוק את ספק הכוח עם המולטימטר" : "שום דבר לא נדלק: החשוד העיקרי הוא ספק הכוח (מולטימטר יעזור לוודא)";
-                    if (b != null && b.code != "--" && !b.boots && s.upgrades.Contains("post")) return $"כרטיס ה-POST מראה {b.code}: {PostMeaning(b.code)}";
-                    if (b != null && b.beeps == 3) return "שלושה צפצופים = בעיה בזיכרון. נסה להוציא כל מקל זיכרון בנפרד ולהדליק";
-                    if (b != null && b.beeps == 1) return "צפצוף ארוך ושניים קצרים = בעיה בכרטיס המסך";
-                    if (sd.type == "ram") return b != null && b.boots ? "המחשב עולה. פתח את הבדיקות, 'מידע מערכת' ובדוק כמה זיכרון מזוהה" : "בעיה בזיכרון: בדוק את מקלות הזיכרון";
-                    if (sd.type == "fan") return "הדלק את המחשב והסתכל איזה מאוורר לא מסתובב";
-                    if (sd.type == "ssd") return "המחשב לא מוצא כונן: הכונן כנראה תקול";
-                    return s.upgrades.Contains("post") ? "הסתכל בקוד על כרטיס ה-POST" : "אין צפצוף ואין תמונה: כנראה לוח האם. כרטיס POST (שדרוג) היה עוזר לוודא";
-                case Cat.Laptop:
-                    if (sd.type == "laptop_battery") return "פתח את מסך הבדיקות ובדוק 'בריאות סוללה'";
-                    if (sd.type == "laptop_keyboard") return "פתח את מסך הבדיקות והפעל 'בדיקת מקלדת'";
-                    return "פתח את מסך הבדיקות ובדוק את הרכיבים";
-                case Cat.Console:
-                    if (sd.type == "console_fan") return "הדלק את הקונסולה והסתכל אם המאוורר מסתובב";
-                    return "אין תמונה: בדוק את שקע ה-HDMI (מצלמה תרמית או בדיקה ויזואלית)";
-                case Cat.Controller: return "פתח את מסך הבדיקות והפעל 'בדיקת סטיקים'";
-                default:
-                    if (sd.type == "phone_port") return "פתח את מסך הבדיקות והפעל 'בדיקת טעינה'";
-                    if (sd.type == "phone_camera") return "פתח את מסך הבדיקות והפעל 'בדיקת מצלמה'";
-                    return "פתח את מסך הבדיקות ובדוק את הסוללה";
-            }
-        }
+        public static bool IsClear(Job j) => kinds.FirstOrDefault(k => k.id == j.kind)?.clear ?? false;
 
         public static string PostMeaning(string code) => code switch
         {
             "00" => "לוח האם לא מתחיל לעבוד (לוח אם תקול)",
-            "C0" => "אין מעבד",
+            "C0" => "אין מעבד, או שהוא לא נעול בתושבת",
             "C1" => "המעבד תקול",
             "C8" => "אין חשמל למעבד (כבל 8 פין)",
             "CF" => "אין קירור למעבד",

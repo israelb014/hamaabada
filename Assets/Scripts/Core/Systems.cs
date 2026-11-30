@@ -8,51 +8,98 @@ using UnityEngine.Rendering.Universal;
 namespace Hamaabada
 {
     // ================================================================ sound
+    /// Effects (with small pitch variation so repeats do not sound mechanical), a music playlist that pauses between
+    /// tracks and never plays the same one twice in a row, the lab's room tone and the hum of a running device.
     public static class Sound
     {
-        static AudioSource sfx, music, hum;
+        static AudioSource sfx, music, hum, room;
+        static AudioSource[] voices; static int voice;
         static readonly Dictionary<string, AudioClip> clips = new();
         static readonly string[] tracks = { "m_lofi1", "m_data", "m_lofi2" };
-        static int track;
+        static int track = -1; static float gap = 2, fade;
         public static readonly List<string> played = new();   // for the self test
+        public static readonly HashSet<string> missing = new();
+        static bool inLab;
+        // sounds that have no file of their own yet fall back to a close relative
+        static readonly Dictionary<string, string> alias = new()
+        {
+            { "unscrew", "screw" }, { "tick", "click" }, { "panel_off", "panel" }, { "panel_on", "panel" }, { "lever", "click" }, { "peel", "wipe" }, { "clip", "click" },
+            { "unplug", "click" }, { "plug", "click" }, { "slide_out", "remove" }, { "remove_heavy", "remove" }, { "ram_click", "install" }, { "cpu_seat", "install" }, { "slot_in", "install" },
+            { "slide_in", "install" }, { "install_heavy", "install" }, { "pick", "select" }, { "flip", "panel" }, { "meter", "beep" }, { "found", "notify" }, { "done", "coin" },
+            { "power_off", "click" }, { "click_dead", "click" }, { "undo", "close" }, { "tool", "select" }, { "hover", null }, { "solder", "heat" }, { "morning", "notify" }, { "achievement", "levelup" },
+        };
 
         public static void Init(GameObject host)
         {
             sfx = host.AddComponent<AudioSource>(); sfx.playOnAwake = false;
+            voices = new AudioSource[4];
+            for (int i = 0; i < voices.Length; i++) { voices[i] = host.AddComponent<AudioSource>(); voices[i].playOnAwake = false; }
             music = host.AddComponent<AudioSource>(); music.playOnAwake = false; music.loop = false;
-            hum = host.AddComponent<AudioSource>(); hum.loop = true; hum.playOnAwake = false;
-            hum.clip = Clip("amb_fan");
+            hum = host.AddComponent<AudioSource>(); hum.loop = true; hum.playOnAwake = false; hum.clip = Clip("amb_fan");
+            room = host.AddComponent<AudioSource>(); room.loop = true; room.playOnAwake = false; room.clip = Clip("amb_lab");
+            track = UnityEngine.Random.Range(0, tracks.Length);
             Apply();
         }
 
         static AudioClip Clip(string n)
         {
-            if (!clips.TryGetValue(n, out var c)) { c = Resources.Load<AudioClip>("Audio/" + n); clips[n] = c; }
+            if (n == null) return null;
+            if (!clips.TryGetValue(n, out var c))
+            {
+                c = Resources.Load<AudioClip>("Audio/" + n);
+                if (!c && alias.TryGetValue(n, out var a)) { if (a != null) c = Clip(a); }
+                else if (!c) missing.Add(n);
+                clips[n] = c;
+            }
             return c;
         }
 
         public static void Apply()
         {
             if (!music) return;
-            music.volume = App.I.Settings.music * .55f;
-            hum.volume = App.I.Settings.sfx * .25f;
+            music.volume = App.I.Settings.music * .5f;
+            hum.volume = App.I.Settings.ambience * .22f;
+            room.volume = App.I.Settings.ambience * .3f;
         }
 
         public static void Play(string n, float vol = 1)
         {
             var c = Clip(n);
-            if (c && sfx) { sfx.PlayOneShot(c, vol * App.I.Settings.sfx); played.Add(n); }
+            if (!c || !sfx) return;
+            played.Add(n);
+            // short mechanical sounds get a little pitch variation through a pooled voice
+            if (n is "screw" or "unscrew" or "click" or "clip" or "plug" or "unplug" or "install" or "remove" or "ram_click" or "tick")
+            {
+                var v = voices[voice++ % voices.Length];
+                v.pitch = UnityEngine.Random.Range(.93f, 1.08f); v.PlayOneShot(c, vol * App.I.Settings.sfx);
+            }
+            else sfx.PlayOneShot(c, vol * App.I.Settings.sfx);
         }
 
-        public static void Hum(bool on) { if (!hum) return; if (on && !hum.isPlaying) hum.Play(); else if (!on && hum.isPlaying) hum.Stop(); }
+        public static void Hum(bool on) { if (!hum || !hum.clip) return; if (on && !hum.isPlaying) hum.Play(); else if (!on && hum.isPlaying) hum.Stop(); }
+
+        /// Room tone plays at the bench; the main menu has music only.
+        public static void Scene(bool lab) { inLab = lab; if (!room || !room.clip) return; if (lab && !room.isPlaying) room.Play(); else if (!lab && room.isPlaying) room.Stop(); }
 
         public static void Tick()
         {
-            if (music && !music.isPlaying && music.volume > 0)
+            if (!music) return;
+            if (music.isPlaying)
             {
-                music.clip = Clip(tracks[track++ % tracks.Length]);
-                if (music.clip) { music.Play(); played.Add("music:" + music.clip.name); }
+                // fade in at the start and out at the end of each track
+                float t = music.time, len = music.clip ? music.clip.length : 1;
+                float k = Mathf.Clamp01(Mathf.Min(t / 3f, (len - t) / 4f));
+                music.volume = App.I.Settings.music * .5f * k;
+                return;
             }
+            if (App.I.Settings.music <= 0) return;
+            gap -= Time.unscaledDeltaTime;
+            if (gap > 0) return;
+            int next = (track + 1 + UnityEngine.Random.Range(0, tracks.Length - 1)) % tracks.Length;
+            track = next;
+            music.clip = Clip(tracks[track]);
+            if (music.clip) { music.Play(); played.Add("music:" + music.clip.name); }
+            gap = UnityEngine.Random.Range(12f, 30f);   // quiet between tracks, with only the room tone
         }
     }
 
@@ -70,13 +117,13 @@ namespace Hamaabada
         {
             if (!g) return;
             g.gameObject.SetActive(true);
-            Run(Anim(dur, t => { g.alpha = Out(t); g.transform.localScale = Vector3.one * Mathf.LerpUnclamped(.92f, 1, Back(t)); }, done));
+            Run(Anim(dur, t => { if (!g) return; g.alpha = Out(t); g.transform.localScale = Vector3.one * Mathf.LerpUnclamped(.94f, 1, Back(t)); }, done));
         }
 
         public static void Hide(CanvasGroup g, float dur = .16f, Action done = null)
         {
             if (!g) return;
-            Run(Anim(dur, t => { g.alpha = 1 - t; g.transform.localScale = Vector3.one * Mathf.Lerp(1, .95f, t); }, () => { if (g) g.gameObject.SetActive(false); done?.Invoke(); }));
+            Run(Anim(dur, t => { if (!g) return; g.alpha = 1 - t; g.transform.localScale = Vector3.one * Mathf.Lerp(1, .96f, t); }, () => { if (g) g.gameObject.SetActive(false); done?.Invoke(); }));
         }
 
         public static void Slide(RectTransform r, Vector2 from, Vector2 to, float dur = .25f)
