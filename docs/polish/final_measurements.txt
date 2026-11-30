@@ -1,0 +1,13 @@
+Final build measurements, 2026-11-30 (RTX 2060 Super, Linux)
+
+FLICKER menu fx=nofans frames 3600 fps 60 lum 123.8 mean 0.093 p99 0.49 max 1.69 at 40,7 global 0.02
+(v1.0.0, same test: max 95.22, p99 5.64, global 1.03)
+
+PERF tier 3 Ultra  window 1792x1008 rendered at 2560x1440 avg 119.0 fps worst frame 11.9 ms
+PERF tier 2 High   window 1792x1008 rendered at 2560x1440 avg 125.2 fps worst frame 13.8 ms
+PERF tier 1 Medium window 1792x1008 rendered at 2560x1440 avg 121.1 fps worst frame 13.2 ms
+PERF tier 0 Low    window 1792x1008 rendered at 2176x1224 avg 653.5 fps worst frame 8.2 ms
+
+Aspect-ratio audits (68 stops each, 0 layout lint, 0 errors):
+1280x720 | 1920x1080 and 2560x1440 (window 1792x1008) | 3440x1440 (window 1912x800)
+phone UI: 2400x1080 (1912x860) | 2340x1080 (1912x882) | 1600x720

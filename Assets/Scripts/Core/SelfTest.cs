@@ -280,8 +280,8 @@ namespace Hamaabada
                 {
                     var (inc, exp, arrived) = C.EndDay(); days++; W.Sync(); UIRoot.I.CloseAll();
                     Log($"DAY {C.S.day} money {C.S.money} level {C.S.level} xp {C.S.xp} income {inc} expense {exp} jobs {jobs}");
-                    // spend on the cheapest useful upgrade now and then, like a player would
-                    var up = Catalog.Upgrades.Where(u => !C.Has(u.id) && u.level <= C.S.level && u.price <= C.S.money - 800).OrderBy(u => u.price).FirstOrDefault();
+                    // spend on the cheapest useful upgrade now and then, keeping enough cash for the parts of the next jobs, like a careful player would
+                    var up = Catalog.Upgrades.Where(u => !C.Has(u.id) && u.level <= C.S.level && u.price <= C.S.money - 2500).OrderBy(u => u.price).FirstOrDefault();
                     if (up != null) { C.BuyUpgrade(up); App.I.Lab.Apply(); App.I.Hud.BuildTools(); Log("BOT bought " + up.id); }
                     yield return Wait(.1f); continue;
                 }
