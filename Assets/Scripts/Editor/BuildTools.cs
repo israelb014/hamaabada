@@ -287,7 +287,7 @@ namespace Hamaabada.EditorTools
             Mat("M_PasteBlob", C(.82f, .83f, .85f), .2f, .6f);
             foreach (var n in new[] { "poster_prices", "poster_gpu", "poster_safety", "box_gpu", "box_cpu", "box_ram", "box_ssd", "box_amb", "box_psu" })
                 Mat("M_" + n, Color.white, 0, n.StartsWith("box") ? .35f : .15f, albedo: "Assets/Art/Gen/" + n + ".png");
-            Mat("M_Rug", C(.2f, .42f, .46f), 0, .05f, "fabric", 3, bump: .8f);
+            Mat("M_Rug", C(.2f, .42f, .46f), 0, .05f, "fabric", 1.5f, bump: .25f);
             Mat("M_Whiteboard", C(.96f, .96f, .97f), 0, .7f);
             Mat("M_Neon", Color.white, 0, .2f, emit: C(.5f, 1.5f, 1.35f), mode: Mode.Fade, albedo: "Assets/Art/Gen/neon.png").SetTexture("_EmissionMap", Tex("Assets/Art/Gen/neon.png"));
             {   // soft additive-free particle for dust puffs, solder smoke and sparks

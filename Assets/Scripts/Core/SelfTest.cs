@@ -522,14 +522,21 @@ namespace Hamaabada
             for (int tier = QualityTier.Count - 1; tier >= 0; tier--)
             {
                 QualityTier.Apply(tier); QualitySettings.vSyncCount = 0; Application.targetFrameRate = -1;
+                // -renderheight 1440 renders internally at that height (the window cannot be larger than the monitor)
+                int rh = int.Parse(Arg("-renderheight", "0"));
+                var urp = (UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset)QualitySettings.renderPipeline;
+                float baseScale = urp.renderScale;
+                if (rh > 0) urp.renderScale = Mathf.Min(2f, rh / (float)Screen.height * baseScale);
                 yield return Wait(2);
                 bool orbit = true; StartCoroutine(Orbit(() => orbit));
                 int frames = 0; float t0 = Time.realtimeSinceStartup, worst = 0;
                 while (Time.realtimeSinceStartup - t0 < 8) { float f0 = Time.realtimeSinceStartup; yield return null; frames++; worst = Mathf.Max(worst, Time.realtimeSinceStartup - f0); }
                 orbit = false;
                 float fps = frames / (Time.realtimeSinceStartup - t0);
-                Log($"PERF tier {tier} {QualityTier.Name(tier)} {Screen.width}x{Screen.height} avg {fps:0.0} fps worst frame {worst * 1000:0.0} ms");
-                if (!QualityTier.Mobile && tier == 2) Check(fps >= 60, $"High tier at {Screen.width}x{Screen.height}: {fps:0} fps");
+                int iw = Mathf.RoundToInt(Screen.width * urp.renderScale), ih = Mathf.RoundToInt(Screen.height * urp.renderScale);
+                Log($"PERF tier {tier} {QualityTier.Name(tier)} window {Screen.width}x{Screen.height} rendered at {iw}x{ih} avg {fps:0.0} fps worst frame {worst * 1000:0.0} ms");
+                if (!QualityTier.Mobile && tier == 2) Check(fps >= 60, $"High tier rendered at {iw}x{ih}: {fps:0} fps");
+                urp.renderScale = baseScale;
                 yield return Shot("perf_tier" + tier, false);
             }
         }

@@ -67,7 +67,8 @@ namespace Hamaabada.EditorTools
             q.name = tex; q.transform.SetParent(env, false); q.transform.localPosition = pos; q.transform.localScale = new Vector3(w, h, 1);
             q.GetComponent<MeshRenderer>().sharedMaterial = M("M_" + tex);
             q.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
-            var f = Cube(tex + "_frame", pos + new Vector3(0, 0, .004f), new Vector3(w + .04f, h + .04f, .008f), "M_AluDark");
+            // the frame sits clearly behind the picture: two faces in one plane fight for the depth buffer and flicker
+            Cube(tex + "_frame", pos + new Vector3(0, 0, .006f), new Vector3(w + .04f, h + .04f, .006f), "M_AluDark");
         }
 
         /// Product boxes show their label once per face instead of the metre-scaled wall mapping.
@@ -149,12 +150,12 @@ namespace Hamaabada.EditorTools
             Place("drawer_cabinet", new Vector3(-3.6f, 0, .9f), 0);
 
             // ---- things that make the lab look used: posters, a price board, boxes of stock, a rug
-            Poster("poster_prices", new Vector3(-2.35f, 1.75f, 1.342f), .9f, 1.0f);
-            Poster("poster_safety", new Vector3(-1.45f, 2.25f, 1.342f), .62f, .52f);
-            Poster("poster_gpu", new Vector3(3.2f, 1.9f, 1.342f), .9f, .8f);
-            Cube("rug", new Vector3(0, .006f, -.6f), new Vector3(2.6f, .012f, 1.5f), "M_Rug");
-            Cube("whiteboard", new Vector3(-4.0f, 1.6f, -2.2f), new Vector3(.02f, 1.0f, 1.5f), "M_Whiteboard");
-            Cube("whiteboard_frame", new Vector3(-4.005f, 1.6f, -2.2f), new Vector3(.02f, 1.06f, 1.56f), "M_AluDark");
+            Poster("poster_prices", new Vector3(-2.35f, 1.78f, 1.336f), .9f, 1.0f);
+            Poster("poster_safety", new Vector3(-1.45f, 2.3f, 1.336f), .62f, .52f);
+            Poster("poster_gpu", new Vector3(3.2f, 1.9f, 1.336f), .9f, .8f);
+            Cube("rug", new Vector3(0, .008f, -.6f), new Vector3(2.6f, .016f, 1.5f), "M_Rug");
+            Cube("whiteboard", new Vector3(-3.99f, 1.6f, -2.2f), new Vector3(.012f, 1.0f, 1.5f), "M_Whiteboard");
+            Cube("whiteboard_frame", new Vector3(-4.0f, 1.6f, -2.2f), new Vector3(.012f, 1.06f, 1.56f), "M_AluDark");
             (string m, Vector3 p, Vector3 s, float r)[] boxes =
             {
                 ("box_gpu", new Vector3(1.32f, .93f, .78f), new Vector3(.34f, .2f, .12f), 8), ("box_psu", new Vector3(1.36f, .9f, .98f), new Vector3(.2f, .14f, .26f), -12),
@@ -190,7 +191,7 @@ namespace Hamaabada.EditorTools
             Place("wooden_bookshelf_worn", new Vector3(3.5f, 0, 1.1f), 180, 1, d1);
             var d2 = Group("UPG_decor2", u);
             var neon = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(neon.GetComponent<Collider>());
-            neon.name = "NeonSign"; neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.3f, 1.338f); neon.transform.localScale = new Vector3(1.5f, .47f, 1);
+            neon.name = "NeonSign"; neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.3f, 1.334f); neon.transform.localScale = new Vector3(1.5f, .47f, 1);
             neon.GetComponent<MeshRenderer>().sharedMaterial = M("M_Neon"); neon.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             AddLight("neon_glow", LightType.Point, new Vector3(1.2f, 2.2f, 1.1f), Vector3.zero, new Color(.2f, 1f, .9f), .5f, 2.2f, 0, LightmapBakeType.Realtime, LightShadows.None, d2);
 

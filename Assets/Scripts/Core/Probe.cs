@@ -23,6 +23,8 @@ namespace Hamaabada
         public static IEnumerator Flicker(float seconds, string dir, string name, Action<FlickerResult> done)
         {
             var full = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+            var prevFull = new RenderTexture(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+            int saved = 0;
             var small = new RenderTexture(W, H, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
             var mid = new RenderTexture(W * 4, H * 4, 0, RenderTextureFormat.ARGB32) { filterMode = FilterMode.Bilinear };
             var tex = new Texture2D(W, H, TextureFormat.RGB24, false);
@@ -43,7 +45,10 @@ namespace Hamaabada
                 {
                     for (int i = 0; i < c.Length; i++) { float d = Mathf.Abs(c[i] - 2 * b[i] + a[i]); energy[i] += d; if (d > peak[i]) peak[i] = d; }
                     gMax = Mathf.Max(gMax, Mathf.Abs(g - 2 * gPrev + gPrev2));
+                    // a whole-screen jump: keep the frame before it and the frame of it, to see what blinked
+                    if (Mathf.Abs(gPrev - gPrev2) > .4f && saved < 2) { Save(prevFull, Path.Combine(dir, $"{name}_jump{saved}_a.png")); Save(full, Path.Combine(dir, $"{name}_jump{saved}_b.png")); saved++; }
                 }
+                Graphics.Blit(full, prevFull);
                 gPrev2 = gPrev; gPrev = g; a = b; b = c; frames++;
             }
             var r = new FlickerResult { frames = frames, fps = frames / seconds, globalMax = gMax, lum = global.Count > 0 ? global.Average() : 0 };
@@ -61,6 +66,13 @@ namespace Hamaabada
             File.WriteAllLines(Path.Combine(dir, name + "_global.csv"), global.Select(x => x.ToString("0.00")));
             UnityEngine.Object.Destroy(full); UnityEngine.Object.Destroy(small); UnityEngine.Object.Destroy(mid); UnityEngine.Object.Destroy(tex); UnityEngine.Object.Destroy(heat);
             done(r);
+        }
+
+        static void Save(RenderTexture rt, string file)
+        {
+            var prev = RenderTexture.active; RenderTexture.active = rt;
+            var t = new Texture2D(rt.width, rt.height, TextureFormat.RGB24, false); t.ReadPixels(new Rect(0, 0, rt.width, rt.height), 0, 0, false); t.Apply();
+            RenderTexture.active = prev; File.WriteAllBytes(file, t.EncodeToPNG()); UnityEngine.Object.Destroy(t);
         }
 
         /// Debug switches used to find what flickers: -fx nopost,noshadow,nofans,nodemo,norgb,nolights,freeze

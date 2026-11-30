@@ -142,6 +142,7 @@ namespace Hamaabada
             Sound.Play("open", .5f);
             Interact.I.active = false;
             Tip(null, default);
+            if (!App.I.InGame && p.Dim) menu.gameObject.SetActive(false);   // the title and menu buttons do not show through a panel
             return p;
         }
 
@@ -154,6 +155,7 @@ namespace Hamaabada
             Sound.Play("close", .4f);
             UpdateInteract();
             if (App.I.InGame) Hud.Refresh();
+            else if (stack.Count == 0) menu.gameObject.SetActive(true);
         }
 
         public void CloseAll() { foreach (var p in stack.ToArray()) Close(p); }

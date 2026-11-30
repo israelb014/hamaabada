@@ -1,0 +1,6 @@
+version 1.1.0 platform LinuxPlayer gpu NVIDIA GeForce RTX 2060 SUPER/PCIe/SSE2 quality 3 screen 1792x1008 phoneui False boot 0.47s
+PERF tier 3 אולטרה window 1792x1008 rendered at 2560x1440 avg 120.4 fps worst frame 18.9 ms
+PERF tier 2 גבוהה window 1792x1008 rendered at 2560x1440 avg 124.5 fps worst frame 18.0 ms
+PASS High tier rendered at 2560x1440: 124 fps
+PERF tier 1 בינונית window 1792x1008 rendered at 2560x1440 avg 125.8 fps worst frame 14.0 ms
+PERF tier 0 נמוכה window 1792x1008 rendered at 2176x1224 avg 658.9 fps worst frame 3.7 ms

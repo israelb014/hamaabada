@@ -1,0 +1,10 @@
+# 1.1.0, main menu, camera drifting
+60 s with the demo PC's fans stopped (only flicker is left to measure):
+FLICKER menu fx=nofans frames 3600 fps 60 lum 123.8 mean 0.285 p99 1.97 max 3.57 at 32,70 global 0.04
+15 s with the fans spinning (the peak is on the fan blades, which is real motion):
+FLICKER menu fx=- frames 900 fps 60 lum 123.6 mean 0.292 p99 2.44 max 11.12 at 76,49 global 0.03
+FLICKER bench_still frames 899 fps 60 lum 106.1 mean 0.426 p99 2.89 max 7.21 at 2,67 global 0.10
+FLICKER bench_orbit frames 901 fps 60 lum 105.3 mean 1.841 p99 6.38 max 13.05 at 98,63 global 0.40
+
+Scale: luminance 0-255 on a 160x90 grid; value = |L[t+1] - 2L[t] + L[t-1]|. mean/p99/max are per cell, global is the whole screen.
+1.0.0 for comparison: see before_menu.txt (max 95.22, p99 5.64, global 1.03).
