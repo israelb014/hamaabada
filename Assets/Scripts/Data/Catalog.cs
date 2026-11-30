@@ -248,7 +248,7 @@ namespace Hamaabada
             Devices[pc.id] = pc;
 
             // ---- laptop
-            var lap = new DeviceDef { id = "laptop", name = "מחשב נייד", model = "laptop", cat = Cat.Laptop, flips = true, camDist = .8f, brand = "Lenoro" };
+            var lap = new DeviceDef { id = "laptop", name = "מחשב נייד", model = "laptop", cat = Cat.Laptop, flips = true, camDist = .68f, brand = "Lenoro" };
             lap.doors.Add(new DoorDef { obj = "door_bottom", label = "מכסה תחתון", screws = 8, side = Side.Bottom });
             Sl(lap, "battery", "laptop_battery", "slot_battery", "סוללה").On(Side.Bottom).Cb("batt").Scr(2).Req();
             Sl(lap, "ram_0", "laptop_ram", "slot_ram_0", "זיכרון עליון").On(Side.Bottom).Latch("clips", "תפסי הזיכרון").electric = true;
@@ -266,7 +266,7 @@ namespace Hamaabada
             // ---- consoles
             foreach (var (id, name, model, brand) in new[] { ("pb5", "PlayBox 5", "console_pb5", "Sonyx"), ("xs", "XStation", "console_xs", "Mikrosoft") })
             {
-                var c = new DeviceDef { id = id, name = name, model = model, cat = Cat.Console, camDist = .65f, brand = brand };
+                var c = new DeviceDef { id = id, name = name, model = model, cat = Cat.Console, camDist = .6f, brand = brand };
                 c.doors.Add(new DoorDef { obj = "door_top", label = "מעטפת עליונה", screws = 4 });
                 Sl(c, "fan", "console_fan", "slot_fan", "מאוורר").Cb("fan").Scr(2).Req();
                 var hs = Sl(c, "heatsink", "console_heatsink", "slot_heatsink", "גוף קירור").B("fan").Scr(4).Req(); hs.paste = true;
@@ -275,7 +275,7 @@ namespace Hamaabada
                 Cable(c, "fan", "כבל המאוורר", "fan", "conn_fan", "case", "conn_fan_board", "fan");
                 Devices[id] = c;
             }
-            var pad = new DeviceDef { id = "pad", name = "בקר משחק", model = "gamepad", cat = Cat.Controller, camDist = .38f, brand = "Sonyx" };
+            var pad = new DeviceDef { id = "pad", name = "בקר משחק", model = "gamepad", cat = Cat.Controller, camDist = .34f, brand = "Sonyx" };
             pad.doors.Add(new DoorDef { obj = "door_top", label = "מעטפת הבקר", screws = 4 });
             var sl = Sl(pad, "stick_l", "stick_module", "slot_stick_l", "סטיק שמאלי").Req(); sl.fasten = "solder";
             var sr = Sl(pad, "stick_r", "stick_module", "slot_stick_r", "סטיק ימני").Req(); sr.fasten = "solder";
@@ -284,7 +284,7 @@ namespace Hamaabada
             // ---- phones
             foreach (var (id, name, model, brand) in new[] { ("galaxi", "Galaxi S23", "phone_galaxi", "Sumsang"), ("aphone", "aPhone 14", "phone_aphone", "Orange") })
             {
-                var p = new DeviceDef { id = id, name = name, model = model, cat = Cat.Phone, flips = true, camDist = .32f, brand = brand };
+                var p = new DeviceDef { id = id, name = name, model = model, cat = Cat.Phone, flips = true, camDist = .27f, brand = brand };
                 var s = Sl(p, "screen", "phone_screen", "slot_screen", "מסך").On(Side.Front).Cb("lcd").Req(); s.fasten = "heat"; s.electric = true; s.hinge = true;
                 Sl(p, "shield", "phone_shield", "slot_shield", "לוחית מגן").On(Side.Front).B("screen").Scr(5).Req();
                 var b = Sl(p, "battery", "phone_battery", "slot_battery", "סוללה").On(Side.Front).B("screen").Cb("batt").Latch("tabs", "פסי הדבק").Req(); b.electric = true;

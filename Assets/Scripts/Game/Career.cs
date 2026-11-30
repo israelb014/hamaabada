@@ -56,6 +56,11 @@ namespace Hamaabada
                 Rules.Migrate(d);
             }
             s.inventory.RemoveAll(p => p == null || p.D == null);
+            // Unity's JSON reads a missing or null string back as "": the game means "no job" by null
+            foreach (var p in s.inventory) if (p.job == "") p.job = null;
+            foreach (var j in s.jobs) { if (j.eventId == "") j.eventId = null; if (j.customerId == "") j.customerId = null; if (j.result == "") j.result = null; }
+            if (s.eventToday == "") s.eventToday = null;
+            for (int i = 0; i < s.bench.Length; i++) if (s.bench[i] == "") s.bench[i] = null;
             s.version = 2;
             return new Career { S = s };
         }

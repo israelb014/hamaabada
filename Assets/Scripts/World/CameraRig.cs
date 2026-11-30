@@ -28,11 +28,12 @@ namespace Hamaabada
         }
 
         /// The default view of a bench.
-        public void Home(Vector3 centre, float d, float benchY, bool snap)
+        float homePitch = 18;
+        public void Home(Vector3 centre, float d, float benchY, bool snap, float viewPitch = 18)
         {
-            menu = false; home = centre; homeDist = d; floorY = benchY;
+            menu = false; home = centre; homeDist = d; floorY = benchY; homePitch = viewPitch;
             target = centre; dist = Mathf.Clamp(d, minDist, maxDist);
-            if (snap) { yaw = -14; pitch = 18; curTarget = target; cDist = dist; cYaw = yaw; cPitch = pitch; }
+            if (snap) { yaw = -14; pitch = homePitch; curTarget = target; cDist = dist; cYaw = yaw; cPitch = pitch; }
         }
 
         /// Turns to look squarely at a point whose surface faces `normal`.
@@ -53,7 +54,7 @@ namespace Hamaabada
         }
 
         public void LookAt(Vector3 p) { if (!menu) target = Vector3.Lerp(p, home, .15f); }
-        public void ResetView() { target = home; dist = homeDist; yaw = -14; pitch = 18; }
+        public void ResetView() { target = home; dist = homeDist; yaw = -14; pitch = homePitch; }
 
         public void Orbit(Vector2 delta)
         {

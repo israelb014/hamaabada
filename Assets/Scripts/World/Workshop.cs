@@ -62,12 +62,13 @@ namespace Hamaabada
             var v = views[i];
             var c = v ? v.Center : (anchors[i] ? anchors[i].position + Vector3.up * .2f : Vector3.up);
             float d = v ? v.State.D.camDist : .8f;
-            CameraRig.I.Home(c, d, anchors[i] ? anchors[i].position.y : .76f, snap);
+            // flat devices are looked at from above, the tower from the side
+            CameraRig.I.Home(c, d, anchors[i] ? anchors[i].position.y : .76f, snap, v && v.State.D.cat != Cat.Desktop ? 42 : 16);
             poweredOnce = false; lastBoot = null; holding = null;
             Changed?.Invoke();
         }
 
-        public void Refocus() { if (View) CameraRig.I.Home(View.Center, View.State.D.camDist, anchors[bench].position.y, false); }
+        public void Refocus() { if (View) CameraRig.I.Home(View.Center, View.State.D.camDist, anchors[bench].position.y, false, View.State.D.cat != Cat.Desktop ? 42 : 16); }
 
         void Rebuild() { if (View) { View.GhostPart = holding; View.Rebuild(); } Changed?.Invoke(); }
         void Note(string what) { Did?.Invoke(what); }

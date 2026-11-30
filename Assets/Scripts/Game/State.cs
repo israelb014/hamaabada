@@ -31,7 +31,7 @@ namespace Hamaabada
     public class DeviceState
     {
         public string uid, def, owner;        // owner: job id, or "free"
-        public int version = 2;
+        public int version;                   // 2 = screws, latches and split cables; saves from 1.0.0 have none and read 0
         public List<SlotState> slots = new();
         public List<DoorState> doors = new();
         public List<string> cables = new();   // connected cable ids

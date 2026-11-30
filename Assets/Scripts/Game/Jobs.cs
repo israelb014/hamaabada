@@ -95,7 +95,7 @@ namespace Hamaabada
 
         public static DeviceState EmptyCase(SaveData s, bool open)
         {
-            var d = new DeviceState { uid = "d" + (s.nextId++), def = "pc", os = false };
+            var d = new DeviceState { uid = "d" + (s.nextId++), def = "pc", os = false, version = 2 };
             foreach (var door in d.D.doors) d.doors.Add(new DoorState { obj = door.obj, open = open && door.obj == "door_side", screwsOut = Enumerable.Repeat(open && door.obj == "door_side", door.screws).ToArray() });
             Rules.Migrate(d);
             return d;
@@ -103,7 +103,7 @@ namespace Hamaabada
 
         public static DeviceState NewDevice(SaveData s, string defId, int tier)
         {
-            var d = new DeviceState { uid = "d" + (s.nextId++), def = defId };
+            var d = new DeviceState { uid = "d" + (s.nextId++), def = defId, version = 2 };
             var D = d.D;
             foreach (var door in D.doors) d.doors.Add(new DoorState { obj = door.obj, screwsOut = new bool[door.screws] });
             void Put(string slot, string part) { if (part != null) d.slots.Add(new SlotState { slot = slot, part = NewPart(s, part) }); }

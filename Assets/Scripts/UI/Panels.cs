@@ -359,7 +359,7 @@ namespace Hamaabada
             var chips = UI.Row(card.transform, 30, 6, TextAnchor.MiddleCenter);
             PartFilter.FitChip(chips, p, dev);
             var (fs, fwhy) = PartFilter.Fit(p, dev);
-            UI.Txt(card.transform, fs == -1 ? fwhy : "", 16, Theme.RedDark, TextAlignmentOptions.Center, false, "why").Size(-1, 34);
+            UI.Txt(card.transform, fs == -1 ? fwhy : "", UI.Phone ? 18 : 16, Theme.RedDark, TextAlignmentOptions.Center, false, "why").Size(-1, UI.Phone ? 40 : 34);
             var row = UI.Row(card.transform, 34, 8, TextAnchor.MiddleCenter); row.GetComponent<HorizontalLayoutGroup>().childForceExpandWidth = true;
             UI.Txt(row, UI.Money(C.Price(p)), 27, Theme.TealDim, TextAlignmentOptions.Right, true, "price", true, true).Flex();
             UI.StarRow(row, p.stars, 20);
@@ -590,7 +590,7 @@ namespace Hamaabada
                 var bv = UI.VList(bub.transform, 0, 0); bv.padding = new RectOffset(16, 16, 10, 10);
                 var t = UI.Para(bub.transform, line.text, 24, Theme.TextDark);
                 float w = Mathf.Min(maxW, t.GetPreferredValues(line.text, maxW, 0).x + 2);
-                t.Size(w, -1);
+                t.Size(w, -1); bub.Size(w + 32, -1);
             }
             if (j.status == "done" && !string.IsNullOrEmpty(j.result))
             {

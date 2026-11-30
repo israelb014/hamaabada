@@ -79,7 +79,13 @@ namespace Hamaabada
             }
             yield return new WaitForEndOfFrame();
             if (Application.isBatchMode) yield break;
-            ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
+            if (Application.isMobilePlatform)
+            {
+                // on phones CaptureScreenshot only takes a name under the app's data folder; write the PNG ourselves
+                var tex = ScreenCapture.CaptureScreenshotAsTexture();
+                File.WriteAllBytes(Path.Combine(dir, name + ".png"), tex.EncodeToPNG()); Destroy(tex);
+            }
+            else ScreenCapture.CaptureScreenshot(Path.Combine(dir, name + ".png"));
             shots++;
             yield return null; yield return null;
         }
@@ -411,6 +417,31 @@ namespace Hamaabada
             App.I.ToMenu(); yield return Wait(.5f);
             App.I.StartCareer(slot, false); yield return Wait(.8f); UIRoot.I.CloseAll();
             Check(C.S.money == money && C.S.day == d1 && C.S.inventory.Count == invN, $"loaded save: money {C.S.money}, day {C.S.day}, items {C.S.inventory.Count}");
+            // ---- a save written by 1.0.0 (no screws, one SATA cable, two-state doors) loads and stays playable
+            {
+                string old = "{\"version\":1,\"slot\":1,\"name\":\"old\",\"free\":false,\"day\":4,\"money\":3100,\"xp\":40,\"level\":2,\"nextId\":60,\"pasteUses\":4,\"jobsDone\":5,\"starsSum\":24," +
+                    "\"inventory\":[{\"uid\":\"p50\",\"def\":\"ram_d4_8\",\"broken\":false,\"job\":\"\",\"used\":false}]," +
+                    "\"devices\":[{\"uid\":\"d40\",\"def\":\"pc\",\"owner\":\"j41\",\"slots\":[{\"slot\":\"mb\",\"part\":{\"uid\":\"p41\",\"def\":\"mb_b760\",\"broken\":false,\"job\":\"\",\"used\":false},\"fastened\":true,\"opened\":false,\"work\":0}," +
+                    "{\"slot\":\"cpu\",\"part\":{\"uid\":\"p42\",\"def\":\"cpu_i3\"},\"fastened\":true},{\"slot\":\"cooler\",\"part\":{\"uid\":\"p43\",\"def\":\"cool_stock\"},\"fastened\":true}," +
+                    "{\"slot\":\"ram_0\",\"part\":{\"uid\":\"p44\",\"def\":\"ram_d4_8\",\"broken\":true},\"fastened\":true},{\"slot\":\"ram_2\",\"part\":{\"uid\":\"p45\",\"def\":\"ram_d4_8\"},\"fastened\":true}," +
+                    "{\"slot\":\"ssd\",\"part\":{\"uid\":\"p46\",\"def\":\"ssd_500\"},\"fastened\":true},{\"slot\":\"psu\",\"part\":{\"uid\":\"p47\",\"def\":\"psu_550\"},\"fastened\":true}," +
+                    "{\"slot\":\"fan_r\",\"part\":{\"uid\":\"p48\",\"def\":\"fan_120\"},\"fastened\":true},{\"slot\":\"gpu\",\"part\":{\"uid\":\"\",\"def\":\"\"},\"fastened\":true}]," +
+                    "\"doors\":[{\"obj\":\"door_side\",\"open\":true,\"screwsOut\":[true,true]}],\"cables\":[\"atx\",\"cpu8\",\"sata\"],\"paste\":[{\"slot\":\"cooler\",\"state\":1}],\"dust\":0.1,\"os\":true,\"virus\":false,\"battConnected\":true,\"flipped\":false}]," +
+                    "\"jobs\":[{\"id\":\"j41\",\"customer\":\"דני לוי\",\"city\":\"רמלה\",\"device\":\"d40\",\"title\":\"המחשב קורס עם מסך כחול\",\"kind\":\"pc_ram\",\"cat\":0,\"faults\":[\"broken:ram_0\"],\"original\":[\"mb=p41\",\"cpu=p42\",\"cooler=p43\",\"ram_0=p44\",\"ram_2=p45\",\"ssd=p46\",\"psu=p47\",\"fan_r=p48\"],\"chat\":[],\"seen\":[\"ram_0\"],\"pay\":300,\"xp\":50,\"dayOffered\":3,\"dayAccepted\":3,\"deadline\":2,\"status\":\"accepted\"}]," +
+                    "\"upgrades\":[\"air\"],\"deliveries\":[],\"tutorials\":[\"Desktop\"],\"bench\":[\"d40\",\"\"],\"played\":600,\"savedAt\":\"29/11/2026 12:00\",\"incomeLog\":[200,300,150],\"todayIncome\":0,\"todayExpense\":0}";
+                App.I.ToMenu(); yield return Wait(.3f);
+                File.WriteAllText(Career.SavePath(1), old);
+                App.I.StartCareer(1, false); yield return Wait(.8f); UIRoot.I.CloseAll();
+                Check(C != null && C.S.day == 4 && C.S.money == 3100 && W.View != null, "a 1.0.0 save loads with its device on the bench");
+                var od = W.Dev;
+                Check(od.Part("gpu") == null && od.S("mb").screws.Length == 6 && od.S("mb").ScrewsOut == 0 && od.Cabled("sata_d_ssd") && od.Cabled("fp") && od.Door("door_side").screwsOut.Length == 4, "the old device gained screws, split cables and a four-screw panel");
+                yield return Wait(.5f); yield return Shot("31a_loaded_1_0_0_save");
+                Jobs.Outcome oo = null; yield return DoJob(C.S.jobs.First(x => x.id == "j41"), r => oo = r); UIRoot.I.CloseAll();
+                Check(oo != null && oo.fixedAll && oo.stars >= 4, $"the job from the 1.0.0 save can be finished: {oo?.stars} stars");
+                Career.Delete(1);
+                App.I.ToMenu(); yield return Wait(.3f);
+                App.I.StartCareer(slot, false); yield return Wait(.8f); UIRoot.I.CloseAll();
+            }
             // settings persist
             float b0 = App.I.Settings.brightness; App.I.Settings.brightness = .8f; App.I.ApplyBrightness(); App.I.SaveSettings();
             yield return Wait(.4f); yield return Shot("31_brightness_high", false);

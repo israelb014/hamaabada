@@ -45,8 +45,13 @@ namespace Hamaabada
                 if (ds == null) d.doors.Add(new DoorState { obj = door.obj, screwsOut = new bool[door.screws] });
                 else if (ds.screwsOut.Length != door.screws) { bool any = ds.screwsOut.Any(x => x); ds.screwsOut = Enumerable.Repeat(any || ds.open, door.screws).ToArray(); }
             }
+            if (d.owner == "") d.owner = null;
+            foreach (var x in d.slots) if (x.part != null && x.part.job == "") x.part.job = null;
             if (d.version < 2)
             {
+                // from 1.0.0: everything that is in the device was fastened and plugged in; phones gain the shield plate they lacked
+                if (d.D.Slot("shield") != null && d.Part("shield") == null) { var sh = d.slots.First(x => x.slot == "shield"); sh.part = new PartInst { uid = "ps" + d.uid, def = "ph_shield", used = true }; InitSlot(d, sh); }
+                foreach (var x in d.slots) { if (x.part != null) for (int i = 0; i < x.screws.Length; i++) x.screws[i] = true; x.latch = true; }
                 bool sata = d.cables.Remove("sata");
                 d.cables.RemoveAll(c => d.D.Cable(c) == null);
                 foreach (var c in NeededCables(d)) if (!d.cables.Contains(c) && (c is "fp" or "batt" || c.StartsWith("fan") || (sata && c.StartsWith("sata")) || d.D.cat != Cat.Desktop)) d.cables.Add(c);

@@ -322,7 +322,13 @@ namespace Hamaabada
             if (play && Step != null && W.View && App.I.Settings.assistant && W.holding == null)
             {
                 var g = W.View.Target(Step);
-                if (g && (!hov || hov.gameObject != g)) { float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5); DeviceView.DrawHighlight(g, new Color(1f, .62f, .2f, .55f + .45f * pulse), .12f + .25f * pulse, Step.kind is StepKind.HoldTool or StepKind.Remove or StepKind.Measure); }
+                if (g && (!hov || hov.gameObject != g))
+                {
+                    // small targets (a screw, a plug) get a bright pulse; a whole part or device only a soft rim, so it keeps its own colours
+                    float pulse = .5f + .5f * Mathf.Sin(Time.unscaledTime * 5);
+                    bool big = Step.kind is StepKind.HoldTool or StepKind.Remove or StepKind.Measure or StepKind.DoorOpen or StepKind.DoorClose or StepKind.Install;
+                    DeviceView.DrawHighlight(g, new Color(1f, .62f, .2f, .55f + .45f * pulse), big ? .02f + .05f * pulse : .12f + .25f * pulse, Step.kind is StepKind.HoldTool or StepKind.Remove or StepKind.Measure);
+                }
             }
             if (flash && flashT > 0) { flashT -= Time.unscaledDeltaTime; DeviceView.DrawHighlight(flash, new Color(1, .25f, .25f, Mathf.Clamp01(flashT)), .45f * Mathf.Abs(Mathf.Sin(flashT * 9)), true); }
             if (W.holding != null) toolName.text = "ביד: " + Interact.ShortName(W.holding.D) + (UI.Phone ? " · גע במקום ירוק" : " · לחץ על מקום ירוק · Esc מחזיר למלאי");
