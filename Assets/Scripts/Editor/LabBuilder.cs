@@ -263,6 +263,12 @@ namespace Hamaabada.EditorTools
             AddLight("led_glow_b", LightType.Point, new Vector3(3.5f, 2.7f, .4f), Vector3.zero, new Color(1f, .3f, .7f), .7f, 3f, 0, LightmapBakeType.Realtime, LightShadows.None, d5);
             Place("wooden_display_shelves_01", new Vector3(3.78f, 0, -2.75f), 0, 1, d5, false);
 
+            // the manufacturers' authorisation plaque by the window, and a photo of the second branch
+            var au = Group("UPG_authorized", u);
+            Poster("sign_authorized", new Vector3(3.2f, 2.62f, 1.336f), .9f, .42f, 0, au);
+            var brn = Group("UPG_branch", u);
+            Poster("photo_branch", new Vector3(-3.99f, 2.25f, 1.08f), .5f, .38f, 270, brn);
+
             // the reception room behind the door in the left wall; until it is bought the door is shut
             var nbl = Group("UPG_nobiglab", u);
             Dyn("door_closed", new Vector3(-4.03f, 1.075f, -3.45f), new Vector3(.05f, 2.15f, 1.38f), "M_DarkWood", nbl);

@@ -366,11 +366,11 @@ namespace Hamaabada
             Line("לוח אם: " + (mb?.D.name ?? D.D.name), 130, 26, Theme.MutedDark);
             Line("סוללת השעון (CR2032): " + (D.bios ? "3.0 וולט, תקינה" : "הוחלפה. צריך להגדיר מחדש"), 175, 26, Theme.MutedDark);
             Line("סדר אתחול: " + (D.bios ? "הכונן הראשי ראשון" : "לא מוגדר"), 220, 26, Theme.MutedDark);
-            biosBar = Progress(330, out biosLab);
+            biosBar = Progress(280, out biosLab);
             if (!D.bios)
             {
                 var fix = UI.Btn(view, "טען ברירות מחדל והגדר שעון ואתחול", BiosFix, Theme.Teal, Theme.TextDark, 28, "settings");
-                ((RectTransform)fix.transform).At(new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(620, 76), new Vector2(.5f, 0)); fix.name = "bios_fix";
+                ((RectTransform)fix.transform).At(new Vector2(.5f, 1), new Vector2(0, -(280 + 108)), new Vector2(620, 70), new Vector2(.5f, 1)); fix.name = "bios_fix";
             }
         }
 
@@ -398,7 +398,7 @@ namespace Hamaabada
             if (!D.drivers)
             {
                 var fix = UI.Btn(view, "הורד והתקן את כל מנהלי ההתקנים", DriversFix, Theme.Teal, Theme.TextDark, 28, "download");
-                ((RectTransform)fix.transform).At(new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(620, 76), new Vector2(.5f, 0)); fix.name = "drivers_fix";
+                ((RectTransform)fix.transform).At(new Vector2(.5f, 1), new Vector2(0, -(y + 30 + 108)), new Vector2(620, 70), new Vector2(.5f, 1)); fix.name = "drivers_fix";
             }
         }
 
@@ -485,7 +485,7 @@ namespace Hamaabada
             cloneBar = Progress(y + 30, out cloneLab);
             if (!ok) { cloneLab.text = why; return; }
             var go = UI.Btn(view, backup ? "התחל גיבוי" : restore ? "התחל שחזור" : "התחל העתקה", CloneRun, Theme.Teal, Theme.TextDark, 28, "next");
-            ((RectTransform)go.transform).At(new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(420, 76), new Vector2(.5f, 0)); go.name = "clone_go";
+            ((RectTransform)go.transform).At(new Vector2(.5f, 1), new Vector2(0, -(y + 30 + 108)), new Vector2(420, 70), new Vector2(.5f, 1)); go.name = "clone_go";
         }
 
         void CloneRun()

@@ -496,6 +496,21 @@ def lived_in():
             d.text((w / 2, h / 2), heb(text), font=font(int(h * .5)), fill=fg, anchor="mm")
         return draw
     poster("sign_store", (600, 220), (40, 44, 52), sign("מחסן", (40, 44, 52), (235, 235, 235)))
+    def authorized(d, sz):
+        w, h = sz
+        d.rounded_rectangle([8, 8, w - 8, h - 8], 24, outline=(176, 141, 60), width=10)
+        d.text((w / 2, 40), heb("מעבדה מורשית"), font=font(104), fill=(24, 33, 47), anchor="ma")
+        d.text((w / 2, 190), "NVIDRA  ·  AMB  ·  intol  ·  SUMSANG", font=font(44), fill=(22, 133, 124), anchor="ma")
+        d.text((w / 2, 280), heb("תיקונים באחריות היצרן"), font=font(46, False), fill=(94, 107, 124), anchor="ma")
+    poster("sign_authorized", (900, 420), (250, 247, 238), authorized)
+    def branch(d, sz):
+        w, h = sz
+        for i in range(h): d.line([(0, i), (w, i)], fill=(150 + i // 8, 190 + i // 10, 225))
+        d.rectangle([0, h - 110, w, h], fill=(120, 120, 124))
+        d.rectangle([90, 120, w - 90, h - 110], fill=(232, 226, 214)); d.rectangle([90, 120, w - 90, 190], fill=(22, 133, 124))
+        d.text((w / 2, 126), heb("המעבדה · לוד"), font=font(50), fill=(255, 255, 255), anchor="ma")
+        d.rectangle([140, 230, 330, h - 110], fill=(60, 80, 100)); d.rectangle([370, 230, w - 140, 390], fill=(170, 210, 230), outline=(60, 60, 64), width=6)
+    poster("photo_branch", (640, 480), (150, 190, 225), branch)
     poster("sign_reception", (1500, 500), (22, 133, 124), sign("קבלת לקוחות", (22, 133, 124), (255, 255, 255)))
     boxes = [("box_gpu", (16, 20, 26), "NVIDRA", "RTZ 4070", (120, 220, 110)), ("box_cpu", (20, 70, 160), "intol", "KORE i5", (255, 255, 255)), ("box_ram", (30, 30, 34), "CORSIAR", "DDR5 32GB", (255, 190, 60)),
              ("box_ssd", (235, 235, 238), "SUMSANG", "990 PRO 1TB", (30, 30, 34)), ("box_amb", (200, 50, 40), "AMB", "RAIZEN 7", (255, 255, 255)), ("box_psu", (250, 200, 40), "SEASONIX", "750W GOLD", (30, 30, 34))]

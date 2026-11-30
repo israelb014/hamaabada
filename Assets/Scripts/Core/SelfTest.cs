@@ -474,6 +474,11 @@ namespace Hamaabada
             // a look around the upgraded lab: the walls, the store racks, the coffee corner, the reception door, the third bench
             foreach (var (nm, yw, pt) in new[] { ("33b_lab_left", -95f, 12f), ("33c_lab_right", 95f, 12f), ("33d_lab_front_left", -150f, 8f), ("33e_lab_front_right", 150f, 8f) })
             { CameraRig.I.yaw = yw; CameraRig.I.pitch = pt; CameraRig.I.dist = 1.7f; yield return Wait(1.2f); yield return Shot(nm, false); }
+            foreach (var (nm, ps, lk) in new[] { ("33j_room_wide", new Vector3(3.3f, 2.2f, -3.7f), new Vector3(-1.2f, 1f, 1.2f)), ("33k_reception", new Vector3(-1.2f, 1.6f, -2.2f), new Vector3(-6f, 1.1f, -2.6f)),
+                ("33l_reception_inside", new Vector3(-4.6f, 1.6f, -3.6f), new Vector3(-7f, 1.1f, -1.6f)), ("33m_stock_room", new Vector3(.8f, 1.6f, -.9f), new Vector3(-1.6f, 1f, -3.8f)),
+                ("33n_coffee_corner", new Vector3(.2f, 1.6f, -1.6f), new Vector3(2.4f, .6f, -3.7f)), ("33o_back_wall", new Vector3(.4f, 1.7f, -3.4f), new Vector3(.4f, 1.6f, 1.4f)), ("33p_left_wall", new Vector3(1.5f, 1.7f, -1.2f), new Vector3(-4f, 1.6f, -.6f)) })
+            { CameraRig.I.tourPos = ps; CameraRig.I.tourLook = lk; yield return Wait(.5f); yield return Shot(nm, false); }
+            CameraRig.I.tourPos = null;
             W.FocusBench(2, true); yield return Wait(.8f); yield return Shot("33f_bench3", false);
             CameraRig.I.yaw = -60; CameraRig.I.pitch = 10; CameraRig.I.dist = 1.7f; yield return Wait(1.2f); yield return Shot("33g_bench3_reception_door", false);
             W.FocusBench(0, true); yield return Wait(.5f);

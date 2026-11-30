@@ -594,6 +594,7 @@ namespace Hamaabada
             if (late > 0) { stars -= j.rush ? 2 : 1; factor -= j.rush ? .3f : .1f; o.notes.Add(j.rush ? "איחור בעבודה דחופה" : "איחור במסירה"); }
             foreach (var u in new[] { "decor1", "decor2", "decor3", "decor4" }) if (s.upgrades.Contains(u)) factor += .05f;
             if (s.upgrades.Contains("decor5")) factor += .1f;
+            if (s.upgrades.Contains("authorized")) factor += .15f;
             if (j.vip && stars < 5) { factor -= .25f; o.notes.Add("לקוח ה-VIP ציפה לעבודה מושלמת"); }
             o.stars = Mathf.Clamp(stars, 1, 5);
             o.pay = Mathf.Max(0, Mathf.RoundToInt(j.pay * Mathf.Max(factor, .1f)));

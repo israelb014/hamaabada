@@ -248,6 +248,7 @@ namespace Hamaabada
             S.incomeLog.Add(S.todayIncome - S.todayExpense);
             if (S.incomeLog.Count > 60) S.incomeLog.RemoveAt(0);
             S.day++; S.todayIncome = 0; S.todayExpense = 0; S.todayJobs = 0; S.AddStat("days");
+            if (Has("branch") && !S.free) { Earn(600); S.AddStat("branch_money", 600); }   // the second branch brings its share every morning
             var due = S.deliveries.Where(x => x.day <= S.day).ToList();
             foreach (var x in due) { Receive(x.def); S.deliveries.Remove(x); }
             summary.Item3 = due.Count;
@@ -351,11 +352,13 @@ namespace Hamaabada
             A("tools", "ארגז כלים מלא", "קנה את כל הכלים", "tools", "tools", 8);
             A("decor", "מעבדה מעוצבת", "קנה את כל העיצובים", "home", "decor", 5);
             A("bench3", "שלושה שולחנות", "קנה את השולחן השלישי", "bench", "upgrades", 0);
+            A("branch", "רשת מעבדות", "פתח סניף שני", "truck", "upgrades", 0);
             A("noshort", "ידיים זהירות", "10 טלפונים בלי אף קצר חשמלי", "battery", "noshort", 1);
             A("fast", "ברק", "סיים עבודה בפחות משתי דקות", "clock", "fast", 1);
             A("day30", "חודש ראשון", "הגע ליום 30", "clock", "day", 30);
             A("sold20", "סוחר", "מכור 20 חלקים משומשים", "cart", "sold", 20);
             A("undo", "כולם טועים", "בטל פעולה בפעם הראשונה", "back", "undo", 1);
+            var b4 = All.First(a => a.id == "branch"); b4.done = s => s.upgrades.Contains("branch"); b4.progress = s => (s.upgrades.Contains("branch") ? 1 : 0, 1);
             var b3 = All.First(a => a.id == "bench3"); b3.done = s => s.upgrades.Contains("bench3"); b3.progress = s => (s.upgrades.Contains("bench3") ? 1 : 0, 1);
         }
     }

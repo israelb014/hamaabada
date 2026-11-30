@@ -120,7 +120,7 @@ namespace Hamaabada
     {
         public override void Build()
         {
-            var b = Frame("תפריט", new Vector2(560, App.I.Career != null && !App.I.Career.Free ? 690 : 600));
+            var b = Frame("תפריט", new Vector2(560, App.I.Career != null && !App.I.Career.Free ? 610 : 520));
             UI.VList(b, 14, 0, TextAnchor.UpperCenter);
             float h = UI.Phone ? 80 : 76;
             UI.Btn(b, "המשך", () => UIRoot.I.Close(this), Theme.Teal, Theme.TextDark, 30, "play").Size(-1, h);

@@ -315,7 +315,8 @@ namespace Hamaabada
             bool play = UIRoot.I.stack.Count == 0;
             // tooltip: 3D picks, or UI buttons that carry a hint
             var hov = Interact.I.hover;
-            string tip = hov && play ? Interact.Describe(hov) : Hint.Current;
+            bool overBar = Input.mousePosition.y > Screen.height * .93f;   // the status bar: no part labels on top of it
+            string tip = hov && play && !overBar ? Interact.Describe(hov) : Hint.Current;
             UIRoot.I.Tip(tip, Input.mousePosition);
             // highlights
             if (hov && play)

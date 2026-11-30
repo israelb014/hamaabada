@@ -73,6 +73,9 @@ namespace Hamaabada
             target = home + off;
         }
 
+        /// A fixed viewpoint for pictures of the room (the audit's lab tour); null gives the camera back to the player.
+        public Vector3? tourPos; public Vector3 tourLook;
+
         readonly System.Collections.Generic.List<Bounds> blockers = new();
         /// Collects the room props the camera must not enter (called when the lab changes).
         public void ScanProps()
@@ -83,6 +86,7 @@ namespace Hamaabada
             {
                 var b = r.bounds; var sz = b.size;
                 float big = Mathf.Max(sz.x, sz.y, sz.z), small = Mathf.Min(sz.x, sz.y, sz.z);
+                if (Probe.Has("-camdebug") && big > .5f) Debug.Log($"CAMPROP {r.name} parent {r.transform.parent?.name} size {sz} centre {b.center}");
                 if (big > 1.3f || small < .08f || big < .15f) continue;     // walls, floors, benches and shelving stay out; so do pens and cables
                 if (r.name.StartsWith("stockbox") || r.name.StartsWith("ledpanel") || r.GetComponentInParent<DeviceView>()) continue;
                 b.Expand(.06f); blockers.Add(b);
@@ -116,6 +120,7 @@ namespace Hamaabada
                 cam.fieldOfView = Mathf.Lerp(cam.fieldOfView, 50, k);
                 return;
             }
+            if (tourPos.HasValue) { transform.position = tourPos.Value; transform.rotation = Quaternion.LookRotation(tourLook - tourPos.Value); cam.fieldOfView = 55; cam.nearClipPlane = .05f; return; }
             curTarget = Vector3.Lerp(curTarget, target, k);
             cYaw = Mathf.LerpAngle(cYaw, yaw, k); cPitch = Mathf.Lerp(cPitch, pitch, k); cDist = Mathf.Lerp(cDist, dist, k);
             var rot = Quaternion.Euler(cPitch, cYaw, 0);
