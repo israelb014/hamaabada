@@ -17,8 +17,8 @@ namespace Hamaabada.EditorTools
     /// Everything that sets the project up and builds it runs from the command line through tools/run.sh.
     public static partial class BuildTools
     {
-        public const string Version = "1.1.0";
-        public const int AndroidCode = 2;
+        public const string Version = "1.2.0";
+        public const int AndroidCode = 3;
         public const string ScenePath = "Assets/Scenes/Main.unity";
 
         // ---------------------------------------------------------------- setup
