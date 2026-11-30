@@ -88,6 +88,8 @@ namespace Hamaabada.EditorTools
                 string xml = File.ReadAllText(file);
                 if (!xml.Contains("REQUEST_INSTALL_PACKAGES"))
                     xml = xml.Replace("<application", "<uses-permission android:name=\"android.permission.REQUEST_INSTALL_PACKAGES\" />\n  <uses-permission android:name=\"android.permission.INTERNET\" />\n  <application");
+                if (!xml.Contains("android.permission.VIBRATE"))
+                    xml = xml.Replace("<application", "<uses-permission android:name=\"android.permission.VIBRATE\" />\n  <application");
                 if (!xml.Contains("ApkProvider"))
                     xml = xml.Replace("</application>", "    <provider android:name=\"com.ibfix.hamaabada.ApkProvider\" android:authorities=\"com.ibfix.hamaabada.apk\" android:exported=\"false\" android:grantUriPermissions=\"true\" />\n  </application>");
                 xml = xml.Replace("android:enableOnBackInvokedCallback=\"true\"", "android:enableOnBackInvokedCallback=\"false\"");

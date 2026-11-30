@@ -163,13 +163,16 @@ namespace Hamaabada
             if (d.type is "laptop_ram" or "laptop_fan" or "laptop_screen" or "phone_back") dir = Quaternion.Euler(-55, -30, 0) * Vector3.back;
             cam.transform.position = stage.TransformPoint(b.center) + dir * (r / Mathf.Sin(cam.fieldOfView * .5f * Mathf.Deg2Rad)) * 1.02f;
             cam.transform.LookAt(stage.TransformPoint(b.center));
-            var rt = RenderTexture.GetTemporary(256, 256, 24, RenderTextureFormat.ARGB32); rt.antiAliasing = 4;
-            cam.targetTexture = rt; light.enabled = fill.enabled = true;
+            // rendered at double size without MSAA and scaled down: reading back a multisampled target fails on some phones
+            var big = RenderTexture.GetTemporary(512, 512, 24, RenderTextureFormat.ARGB32); big.antiAliasing = 1;
+            var rt = RenderTexture.GetTemporary(256, 256, 0, RenderTextureFormat.ARGB32);
+            cam.targetTexture = big; light.enabled = fill.enabled = true;
             cam.Render();
             light.enabled = fill.enabled = false;
+            Graphics.Blit(big, rt);
             var prev = RenderTexture.active; RenderTexture.active = rt;
             t = new Texture2D(256, 256, TextureFormat.RGBA32, false); t.ReadPixels(new Rect(0, 0, 256, 256), 0, 0); t.Apply();
-            RenderTexture.active = prev; cam.targetTexture = null; RenderTexture.ReleaseTemporary(rt);
+            RenderTexture.active = prev; cam.targetTexture = null; RenderTexture.ReleaseTemporary(rt); RenderTexture.ReleaseTemporary(big);
             g.SetActive(false); UnityEngine.Object.Destroy(g);
             cache[key] = t;
             return t;

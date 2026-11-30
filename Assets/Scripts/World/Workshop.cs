@@ -382,7 +382,7 @@ namespace Hamaabada
             Run(Go(), () =>
             {
                 if (holding == p) { Rules.Install(Dev, s, p); holding = null; View.GhostPart = null; Rebuild(); }
-                string next = s.latch == "lever" ? "עכשיו לסגור את ידית התושבת" : s.screws > 0 ? $"במקום. עכשיו להבריג ({s.screws} ברגים)" : s.fasten == "solder" ? "עכשיו צריך להלחים את השקע (מלחם, החזק על השקע)" : s.cables.Length > 0 ? "במקום. לא לשכוח לחבר את הכבל" : null;
+                string next = s.latch == "lever" ? "עכשיו לסגור את ידית התושבת" : s.screws > 0 ? $"במקום. עכשיו להבריג {s.screws} ברגים" : s.fasten == "solder" ? "עכשיו צריך להלחים את השקע (מלחם, החזק על השקע)" : s.cables.Length > 0 ? "במקום. לא לשכוח לחבר את הכבל" : null;
                 if (next != null) App.I.Toast(next, 2f);
                 C.S.AddStat("installed"); Note("install");
             });

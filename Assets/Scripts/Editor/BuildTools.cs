@@ -111,8 +111,8 @@ namespace Hamaabada.EditorTools
             Pipe("PC_High", pcR, 4, 1f, true, true, 2048, 2048, 2, true, 5f, 2, 8);
             Pipe("PC_Medium", pcR, 2, 1f, true, true, 2048, 1024, 1, true, 4f, 2, 4);
             Pipe("PC_Low", mobR, 1, .85f, false, true, 1024, 512, 1, false, 3f, 1, 4);
-            Pipe("Mobile_High", mobR, 2, 1f, true, true, 1024, 512, 1, false, 3f, 1, 4);
-            Pipe("Mobile_Medium", mobR, 1, .85f, false, true, 1024, 256, 0, false, 2.5f, 1, 2);
+            Pipe("Mobile_High", mobR, 2, 1f, true, true, 1024, 512, 1, false, 3f, 1, 8);
+            Pipe("Mobile_Medium", mobR, 1, .85f, false, true, 1024, 256, 0, false, 2.5f, 1, 6);
             Pipe("Mobile_Low", mobR, 1, .7f, false, false, 256, 256, 0, false, 0f, 1, 4);
             var ultra = AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Resources/Pipelines/PC_Ultra.asset");
             GraphicsSettings.defaultRenderPipeline = ultra;
@@ -276,7 +276,7 @@ namespace Hamaabada.EditorTools
             Mat("M_Flex", C(.8f, .45f, .08f), 0, .65f);
             Mat("M_BenchWood", Color.white, 0, .6f, "bench_wood", 1);
             Mat("M_Pegboard", Color.white, 0, .4f, "pegboard", 4);
-            Mat("M_EsdMat", C(.2f, .46f, .55f), 0, .15f, "rubber", 3, bump: .4f);
+            Mat("M_EsdMat", C(.5f, .7f, .74f), 0, .15f, "rubber", 3, bump: .4f);
             Mat("M_AirCan", C(.15f, .35f, .8f), .3f, .6f);
             Mat("M_Floor", Color.white, 0, .55f, "floor_terrazzo", 3);
             Mat("M_Wall", C(.9f, .9f, .87f), 0, .25f, "wall_plaster", 2, bump: .5f);

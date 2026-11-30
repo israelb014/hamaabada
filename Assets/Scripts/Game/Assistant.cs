@@ -35,7 +35,7 @@ namespace Hamaabada
             var ds = d.Door(door.obj);
             if (door.side != Side.Any && Rules.Facing(d) != door.side) return S(StepKind.Flip, "הפוך את המכשיר (כפתור ההיפוך) כדי להגיע ל" + door.label).T(door.label);
             int i = System.Array.FindIndex(ds.screwsOut, x => !x);
-            if (i >= 0) return S(StepKind.DoorScrew, $"שחרר את הברגים של ה{door.label}: לחץ על הבורג המסומן (נשארו {ds.screwsOut.Count(x => !x)})", null, door.obj, i).T(door.label, d.D.cat == Cat.Desktop ? "פנל הזכוכית מוחזק בארבעה ברגי אצבע בגב המארז." : "המכסה מוחזק בברגים קטנים. שמור עליהם!");
+            if (i >= 0) return S(StepKind.DoorScrew, $"שחרר את הברגים של ה{door.label}: לחץ על הבורג המסומן. נשארו {ds.screwsOut.Count(x => !x)}", null, door.obj, i).T(door.label, d.D.cat == Cat.Desktop ? "פנל הזכוכית מוחזק בארבעה ברגי אצבע בגב המארז." : "המכסה מוחזק בברגים קטנים. שמור עליהם!");
             return S(StepKind.DoorOpen, d.D.cat == Cat.Desktop ? $"החלק את ה{door.label} החוצה: לחץ עליו" : $"הרם את ה{door.label}: לחץ עליו", null, door.obj).T(door.label);
         }
 
@@ -94,7 +94,7 @@ namespace Hamaabada
                 return Named(S(StepKind.Cable, $"נתק את {cb[0].label}: לחץ על התקע המסומן", s.id, cb[0].id), d, s);
             }
             int i = System.Array.FindIndex(st.screws, x => x);
-            if (i >= 0) return Named(S(StepKind.Screw, $"שחרר את הברגים של ה{s.label}: לחץ על הבורג המסומן (נשארו {st.ScrewsIn})", s.id, null, i), d, s);
+            if (i >= 0) return Named(S(StepKind.Screw, $"שחרר את הברגים של ה{s.label}: לחץ על הבורג המסומן. נשארו {st.ScrewsIn}", s.id, null, i), d, s);
             if (s.latch != null && st.latch)
                 return Named(S(StepKind.Latch, s.latch switch { "lever" => "פתח את ידית התושבת: לחץ על הידית", "clips" => $"פתח את תפסי החריץ של ה{s.label}: לחץ על התפס", _ => "משוך את פסי הדבק שמתחת לסוללה: לחץ על הלשונית" }, s.id), d, s);
             if (s.fasten == "heat" && st.fastened) return Named(new AStep { kind = StepKind.HoldTool, tool = Tool.Heat, slot = s.id, text = $"בחר את אקדח החום והחזק אותו על ה{s.label} עד שהדבק מתרכך" }, d, s);
@@ -166,7 +166,7 @@ namespace Hamaabada
             {
                 var a = Access(d, s); if (a != null) return a;
                 if (d.D.cat == Cat.Phone && s.id != "screen") { var o = OpenScreen(d); if (o != null) return o; }
-                return Named(S(StepKind.Screw, $"הברג את ה{s.label}: לחץ על הבורג המסומן (נשארו {st.ScrewsOut})", s.id, null, i, true), d, s);
+                return Named(S(StepKind.Screw, $"הברג את ה{s.label}: לחץ על הבורג המסומן. נשארו {st.ScrewsOut}", s.id, null, i, true), d, s);
             }
             if (s.fasten == "solder" && !st.fastened) return Named(new AStep { kind = StepKind.HoldTool, tool = Tool.Solder, slot = s.id, text = $"בחר את המלחם והחזק אותו על ה{s.label} כדי להלחים אותו ללוח" }, d, s);
             if (s.hinge && st.opened) return null;   // closed later, after the inside is done
@@ -249,7 +249,7 @@ namespace Hamaabada
                 if (door.side != Side.Any && Rules.Facing(d) != door.side && (ds.open || ds.screwsOut.Any(x => x))) return S(StepKind.Flip, "הפוך את המכשיר כדי לסגור את ה" + door.label).T(door.label);
                 if (ds.open) return S(StepKind.DoorClose, D.cat == Cat.Desktop ? $"החזר את ה{door.label}: לחץ על הפנל שנשען ליד המארז" : $"החזר את ה{door.label}: לחץ עליו", null, door.obj).T(door.label);
                 int i = System.Array.FindIndex(ds.screwsOut, x => x);
-                if (i >= 0) return S(StepKind.DoorScrew, $"הברג את ה{door.label}: לחץ על הבורג המסומן (נשארו {ds.screwsOut.Count(x => x)})", null, door.obj, i, true).T(door.label);
+                if (i >= 0) return S(StepKind.DoorScrew, $"הברג את ה{door.label}: לחץ על הבורג המסומן. נשארו {ds.screwsOut.Count(x => x)}", null, door.obj, i, true).T(door.label);
             }
             return null;
         }

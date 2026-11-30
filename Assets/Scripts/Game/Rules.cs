@@ -126,7 +126,7 @@ namespace Hamaabada
             var cb = CableBlockers(d, s);
             if (cb.Count > 0) { why = "קודם צריך לנתק: " + string.Join(", ", cb.Select(c => c.label)); return false; }
             if (s.needsBatteryOut && d.Cabled("batt") && d.Part("battery") != null) { why = "בטיחות: קודם מנתקים את מחבר הסוללה (מהצד התחתון)"; return false; }
-            if (st.ScrewsIn > 0) { why = $"ה{s.label} עדיין מוברג ({st.ScrewsIn} ברגים)"; return false; }
+            if (st.ScrewsIn > 0) { why = $"ה{s.label} עדיין מוברג ב-{st.ScrewsIn} ברגים"; return false; }
             if (s.latch != null && st.latch) { why = s.latch switch { "lever" => "קודם פותחים את ידית התושבת", "clips" => "קודם פותחים את התפסים", _ => "קודם מושכים את פסי הדבק" }; return false; }
             if (st.fastened && s.fasten == "heat") { why = "הדבק מחזיק חזק. חמם קודם עם אקדח החום (החזק על החלק)"; return false; }
             if (st.fastened && s.fasten == "solder") { why = "השקע מולחם ללוח. השתמש במלחם (החזק על השקע) כדי לשחרר אותו"; return false; }
@@ -256,7 +256,7 @@ namespace Hamaabada
         {
             var ds = d.Door(door.obj);
             if (door.side != Side.Any && Facing(d) != door.side) { why = "צריך להפוך את המכשיר כדי להגיע ל" + door.label; return false; }
-            if (ds.screwsOut.Any(x => !x)) { why = $"קודם צריך לשחרר את כל הברגים ({ds.screwsOut.Count(x => !x)} נשארו)"; return false; }
+            if (ds.screwsOut.Any(x => !x)) { why = $"קודם צריך לשחרר את כל הברגים. נשארו {ds.screwsOut.Count(x => !x)}"; return false; }
             why = null; return true;
         }
 
@@ -582,7 +582,7 @@ namespace Hamaabada
                 var st = d.S(s.id);
                 if (st.part == null && !s.optional) return "חסר " + s.label;
                 if (st.part != null && s.latch != null && !st.latch) return s.latch == "lever" ? "צריך לסגור את ידית התושבת" : s.latch == "clips" ? $"ה{s.label} לא נעול בתפסים" : $"צריך להדביק את ה{s.label}";
-                if (st.part != null && st.ScrewsOut > 0) return $"צריך להבריג את ה{s.label} ({st.ScrewsOut} ברגים)";
+                if (st.part != null && st.ScrewsOut > 0) return $"צריך להבריג את ה{s.label}: חסרים {st.ScrewsOut} ברגים";
                 if (st.part != null && !st.fastened) return s.fasten == "solder" ? $"צריך להלחים את ה{s.label}" : $"צריך להדביק את ה{s.label}";
                 if (st.part != null && st.opened) return $"צריך לסגור את ה{s.label}";
                 if (s.cover != null && !st.coverOn && (s.coverBack || st.part == null)) return $"צריך להחזיר את {s.cover}";

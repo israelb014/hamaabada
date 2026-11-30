@@ -83,7 +83,7 @@ namespace Hamaabada
         void LateUpdate()
         {
             float k = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 8);
-            work.intensity = Mathf.Lerp(work.intensity, menu ? 0 : Mathf.Lerp(.9f, .35f, Mathf.InverseLerp(.2f, 1.2f, cDist)), k);
+            work.intensity = Mathf.Lerp(work.intensity, menu ? 0 : Mathf.Lerp(.9f, .35f, Mathf.InverseLerp(.2f, 1.2f, cDist)) * (QualityTier.Mobile ? 1.8f : 1f), k);
             if (menu)
             {
                 if (frozen) return;

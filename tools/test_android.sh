@@ -5,10 +5,11 @@
 # Takes the heavy-job lock for the length of the test; the emulator is started without the lock's file descriptor so it can stay
 # up between tests. Stop it at the end with: ~/work/_tools/android-emu/platform-tools/adb emu kill
 cd "$(dirname "$0")/.."
-exec 9>"$HOME/work/_tools/heavy.lock"; flock 9
 export ANDROID_SDK_ROOT=~/work/_tools/android-emu ANDROID_AVD_HOME=~/work/_tools/android-emu/avd
 ADB=$ANDROID_SDK_ROOT/platform-tools/adb
 PKG=com.ibfix.hamaabada; DATA=/sdcard/Android/data/$PKG/files
+$ADB start-server > /dev/null 2>&1          # before the lock is taken: the adb daemon outlives this script
+exec 9>"$HOME/work/_tools/heavy.lock"; flock 9
 OUT=${2:-verification/android}; mkdir -p "$OUT"; rm -f "$OUT"/*.png "$OUT"/report.txt
 if ! $ADB devices | grep -q "emulator.*device$"; then
   nohup $ANDROID_SDK_ROOT/emulator/emulator -avd s24 -no-window -no-audio -no-boot-anim -no-snapshot -gpu host > "$OUT/emulator.log" 2>&1 9>&- &

@@ -172,7 +172,7 @@ namespace Hamaabada
             {
                 if (l.bakingOutput.isBaked && l.bakingOutput.lightmapBakeType == LightmapBakeType.Baked) continue;
                 // Low keeps the few key lights (no shadows) so the baked room still has direct light on the bench
-                bool keep = !Mobile || tier >= 1 || l.name is "bench_bar" or "bench2_bar" or "bench_key" or "lamp_ceiling_a";
+                bool keep = !Mobile || tier >= 1 || l.name is "bench_bar" or "bench2_bar" or "bench_key" or "lamp_ceiling_a" or "bench_front" or "WorkLight";
                 l.enabled = keep;
                 l.shadows = (Mobile && tier == 0) ? LightShadows.None : (Mobile && tier == 1 && l.name != "bench_bar") ? LightShadows.None : LightShadows.Soft;
             }
@@ -184,10 +184,18 @@ namespace Hamaabada
                 data.antialiasing = Mobile && tier == 0 ? AntialiasingMode.None : (!Mobile && tier >= 2 ? AntialiasingMode.None : AntialiasingMode.FastApproximateAntialiasing);
             }
             foreach (var p in UnityEngine.Object.FindObjectsByType<ReflectionProbe>(FindObjectsInactive.Include)) p.enabled = !Mobile || tier >= 1;
+            // phones run fewer lights per object and (on Low) no tone mapping: lift the ambient light so the bench reads as bright as on PC
+            float boost = Mobile ? (tier == 0 ? 1.9f : 1.5f) : 1f;
+            foreach (var l in UnityEngine.Object.FindObjectsByType<Light>(FindObjectsInactive.Include))
+            {
+                if (l.name == "WorkLight") continue;
+                if (!baseLight.TryGetValue(l, out var b)) baseLight[l] = b = l.intensity;
+                l.intensity = b * boost;
+            }
             Current = tier;
         }
 
-        public static int Current;
+        public static int Current; static readonly Dictionary<Light, float> baseLight = new();
         public static string Name(int t) => Mobile ? MobileNames[Mathf.Clamp(t, 0, 2)] : PcNames[Mathf.Clamp(t, 0, 3)];
         public static int Count => Mobile ? 3 : 4;
     }

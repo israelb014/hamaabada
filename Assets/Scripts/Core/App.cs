@@ -72,7 +72,7 @@ namespace Hamaabada
         {
             if (!exposure) return;
             // 0.5 is the calibrated picture; the ends are about one stop darker or brighter
-            exposure.postExposure.Override(baseExposure + (Settings.brightness - .5f) * 2f);
+            exposure.postExposure.Override(baseExposure + (QualityTier.Mobile ? .3f : 0) + (Settings.brightness - .5f) * 2f);
         }
 
         IEnumerator DoUpdate()
