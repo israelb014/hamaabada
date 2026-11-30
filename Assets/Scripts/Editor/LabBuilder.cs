@@ -61,14 +61,22 @@ namespace Hamaabada.EditorTools
         }
 
         /// A flat picture on the back wall (the quad faces the room).
-        static void Poster(string tex, Vector3 pos, float w, float h)
+        static void Poster(string tex, Vector3 pos, float w, float h, float rotY = 0, Transform parent = null)
         {
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(q.GetComponent<Collider>());
-            q.name = tex; q.transform.SetParent(env, false); q.transform.localPosition = pos; q.transform.localScale = new Vector3(w, h, 1);
+            q.name = tex; q.transform.SetParent(parent ? parent : env, false); q.transform.localPosition = pos; q.transform.localScale = new Vector3(w, h, 1);
+            q.transform.localRotation = Quaternion.Euler(0, rotY, 0);
             q.GetComponent<MeshRenderer>().sharedMaterial = M("M_" + tex);
             q.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             // the frame sits clearly behind the picture: two faces in one plane fight for the depth buffer and flicker
-            Cube(tex + "_frame", pos + new Vector3(0, 0, .006f), new Vector3(w + .04f, h + .04f, .006f), "M_AluDark");
+            var f = Cube(tex + "_frame", pos + Quaternion.Euler(0, rotY, 0) * new Vector3(0, 0, .006f), new Vector3(w + .04f, h + .04f, .006f), "M_AluDark", parent);
+            f.transform.localRotation = Quaternion.Euler(0, rotY, 0);
+        }
+
+        /// A cube that is not part of the bake: things that appear or disappear with upgrades.
+        static GameObject Dyn(string name, Vector3 pos, Vector3 size, string mat, Transform parent)
+        {
+            var g = Cube(name, pos, size, mat, parent); GameObjectUtility.SetStaticEditorFlags(g, 0); return g;
         }
 
         /// Product boxes show their label once per face instead of the metre-scaled wall mapping.
@@ -108,7 +116,12 @@ namespace Hamaabada.EditorTools
             Cube("ceiling", new Vector3(0, 3.05f, -1.4f), new Vector3(8, .1f, 5.5f), "M_Ceiling");
             Cube("wall_back", new Vector3(0, 1.5f, 1.4f), new Vector3(8, 3, .1f), "M_Wall");
             Cube("wall_front", new Vector3(0, 1.5f, -4.2f), new Vector3(8, 3, .1f), "M_Wall");
-            Cube("wall_left", new Vector3(-4.05f, 1.5f, -1.4f), new Vector3(.1f, 3, 5.5f), "M_Wall");
+            // left wall with a doorway (z -4.15 .. -2.75, 2.15 m high) to the reception room that the "bigger lab" upgrade opens
+            Cube("wall_left_a", new Vector3(-4.05f, 1.5f, -.7f), new Vector3(.1f, 3, 4.1f), "M_Wall");
+            Cube("wall_left_top", new Vector3(-4.05f, 2.575f, -3.45f), new Vector3(.1f, .85f, 1.4f), "M_Wall");
+            Cube("door_frame_t", new Vector3(-4.0f, 2.17f, -3.45f), new Vector3(.16f, .05f, 1.46f), "M_AluDark");
+            Cube("door_frame_a", new Vector3(-4.0f, 1.075f, -2.74f), new Vector3(.16f, 2.15f, .05f), "M_AluDark");
+            Cube("door_frame_b", new Vector3(-4.0f, 1.075f, -4.13f), new Vector3(.16f, 2.15f, .05f), "M_AluDark");
             // right wall with a window opening (z -2.2 .. -0.2, y 0.9 .. 2.4)
             Cube("wall_right_a", new Vector3(4.05f, 1.5f, -3.2f), new Vector3(.1f, 3, 2f), "M_Wall");
             Cube("wall_right_b", new Vector3(4.05f, 1.5f, .6f), new Vector3(.1f, 3, 1.6f), "M_Wall");
@@ -142,20 +155,17 @@ namespace Hamaabada.EditorTools
 
             // ---- room props
             Place("tool_cart", new Vector3(1.35f, 0, .8f), -90);
-            Place("metal_tool_chest", new Vector3(-1.55f, 0, 1.05f), 0);
-            Place("potted_plant_02", new Vector3(-2.2f, 0, 1.0f), 0);
             Place("wall_clock", new Vector3(-.3f, 2.4f, 1.34f), 0, 1, null, true, new Vector3(-90, 0, 0));
                                     Place("plastic_crate_01", new Vector3(-1.0f, 0, 1.0f), 15);
             Place("industrial_wall_lamp", new Vector3(-4.0f, 2.0f, -1.0f), 90);
-            Place("drawer_cabinet", new Vector3(-3.6f, 0, .9f), 0);
 
             // ---- things that make the lab look used: posters, a price board, boxes of stock, a rug
-            Poster("poster_prices", new Vector3(-2.35f, 1.78f, 1.336f), .9f, 1.0f);
+            Poster("poster_prices", new Vector3(-2.35f, 2.32f, 1.336f), .9f, 1.0f);
             Poster("poster_safety", new Vector3(-1.45f, 2.3f, 1.336f), .62f, .52f);
             Poster("poster_gpu", new Vector3(3.2f, 1.9f, 1.336f), .9f, .8f);
             Cube("rug", new Vector3(0, .008f, -.6f), new Vector3(2.6f, .016f, 1.5f), "M_Rug");
-            Cube("whiteboard", new Vector3(-3.99f, 1.6f, -2.2f), new Vector3(.012f, 1.0f, 1.5f), "M_Whiteboard");
-            Cube("whiteboard_frame", new Vector3(-4.0f, 1.6f, -2.2f), new Vector3(.012f, 1.06f, 1.56f), "M_AluDark");
+            Cube("whiteboard", new Vector3(-3.99f, 1.6f, -1.6f), new Vector3(.012f, 1.0f, 1.5f), "M_Whiteboard");
+            Cube("whiteboard_frame", new Vector3(-4.0f, 1.6f, -1.6f), new Vector3(.012f, 1.06f, 1.56f), "M_AluDark");
             (string m, Vector3 p, Vector3 s, float r)[] boxes =
             {
                 ("box_gpu", new Vector3(1.32f, .93f, .78f), new Vector3(.34f, .2f, .12f), 8), ("box_psu", new Vector3(1.36f, .9f, .98f), new Vector3(.2f, .14f, .26f), -12),
@@ -182,8 +192,8 @@ namespace Hamaabada.EditorTools
             Place("tool_heatgun", new Vector3(.9f, .763f, 1.12f), 160, 1, Group("UPG_heatgun", u));
             var sh = Group("UPG_shelves", u);
             Place("steel_frame_shelves_01", new Vector3(-3.5f, 0, -.6f), 90, 1, sh);
-            Place("shelf_unit", new Vector3(-3.6f, 0, -2.4f), 90, 1, sh);
-            for (int i = 0; i < 4; i++) Place("cardboard_box_01", new Vector3(-3.6f, .17f + (i % 2) * .45f, -2.7f + (i / 2) * .5f), i * 17, .7f, sh);
+            Place("shelf_unit", new Vector3(-3.6f, 0, -2.0f), 90, 1, sh);
+            for (int i = 0; i < 4; i++) Place("cardboard_box_01", new Vector3(-3.6f, .17f + (i % 2) * .45f, -2.3f + (i / 2) * .5f), i * 17, .7f, sh);
             var d1 = Group("UPG_decor1", u);
             Place("potted_plant_04", new Vector3(2.0f, .76f, 1.12f), 0, 1, d1);
             Place("standing_picture_frame_01", new Vector3(-.75f, 1.69f, 1.17f), 190, 1, d1);
@@ -193,6 +203,90 @@ namespace Hamaabada.EditorTools
             neon.name = "NeonSign"; neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.3f, 1.334f); neon.transform.localScale = new Vector3(1.5f, .47f, 1);
             neon.GetComponent<MeshRenderer>().sharedMaterial = M("M_Neon"); neon.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             AddLight("neon_glow", LightType.Point, new Vector3(1.2f, 2.2f, 1.1f), Vector3.zero, new Color(.2f, 1f, .9f), .5f, 2.2f, 0, LightmapBakeType.Realtime, LightShadows.None, d2);
+
+            // ---- v1.2.0 upgrades
+            // what stands on the left of the main bench until the third bench takes the place
+            var nb3 = Group("UPG_nobench3", u);
+            Place("metal_tool_chest", new Vector3(-1.55f, 0, 1.05f), 0, 1, nb3, false);
+            Place("potted_plant_02", new Vector3(-2.2f, 0, 1.0f), 0, 1, nb3, false);
+            Place("drawer_cabinet", new Vector3(-3.4f, 0, 1.08f), 0, 1, nb3, false);
+            var g3 = Group("UPG_bench3", u); g3.localPosition = new Vector3(-2.35f, 0, .9f);
+            Place("bench", Vector3.zero, 0, 1, g3, false);
+            Place("monitor", new Vector3(.62f, .76f, .2f), -14, 1, g3, false);
+            Place("desk_lamp_arm_01", new Vector3(-.88f, .76f, .1f), 150, 1, g3, false);
+            Place("bench_vice_01", new Vector3(-.82f, .86f, -.22f), 200, 1, g3, false);
+            Place("drawer_cabinet", new Vector3(-1.4f, 0, -.35f), 90, 1, g3, false);
+            var slot3 = new GameObject("DeviceAnchor"); slot3.transform.SetParent(g3, false); slot3.transform.localPosition = new Vector3(-.02f, .765f, -.03f);
+            var mon3 = new GameObject("MonitorAnchor"); mon3.transform.SetParent(g3, false); mon3.transform.localPosition = new Vector3(.62f, 1.1f, .2f);
+            AddLight("bench3_bar", LightType.Spot, new Vector3(-2.35f, 1.62f, .82f), new Vector3(80, 0, 0), new Color(1f, .97f, .92f), 5.5f, 4f, 120, LightmapBakeType.Realtime, LightShadows.Soft, g3);
+            AddLight("bench3_key", LightType.Spot, new Vector3(-2.8f, 2.3f, -.5f), new Vector3(52, 22, 0), new Color(1f, .96f, .9f), 9f, 6f, 60, LightmapBakeType.Realtime, LightShadows.None, g3);
+
+            // the parts store room: tall racks with boxed stock along the front wall
+            var stock = Group("UPG_stock", u);
+            Place("steel_frame_shelves_03", new Vector3(-1.7f, 0, -3.62f), 0, 1, stock, false);
+            Place("steel_frame_shelves_02", new Vector3(.05f, 0, -3.85f), 0, 1, stock, false);
+            Place("plastic_crate_02", new Vector3(-3.2f, 0, -3.7f), 12, 1, stock, false);
+            Place("plastic_crate_02", new Vector3(-3.2f, .25f, -3.7f), -8, 1, stock, false);
+            Place("cardboard_box_01", new Vector3(.75f, 0, -3.8f), 20, .9f, stock, false);
+            Place("cardboard_box_01", new Vector3(.72f, .42f, -3.82f), -15, .7f, stock, false);
+            int sb = 0;
+            foreach (var (m, bp, bs, br) in new (string, Vector3, Vector3, float)[]
+            {
+                ("box_gpu", new Vector3(-2.3f, .2f, -3.6f), new Vector3(.34f, .2f, .12f), 4), ("box_gpu", new Vector3(-1.9f, .2f, -3.6f), new Vector3(.34f, .2f, .12f), -6),
+                ("box_psu", new Vector3(-1.3f, .17f, -3.6f), new Vector3(.2f, .14f, .26f), 10), ("box_amb", new Vector3(-.95f, .16f, -3.6f), new Vector3(.12f, .12f, .12f), 0),
+                ("box_cpu", new Vector3(-.78f, .16f, -3.62f), new Vector3(.12f, .12f, .12f), 25), ("box_ram", new Vector3(-2.2f, .44f, -3.6f), new Vector3(.2f, .08f, .1f), 0),
+            }) { var bx = Dyn("storebox" + sb++, bp, bs, "M_" + m, stock); bx.transform.localRotation = Quaternion.Euler(0, br, 0); Retile(bx, bs); }
+
+            // the coffee corner for waiting customers
+            var d3 = Group("UPG_decor3", u);
+            Place("Sofa_01", new Vector3(2.0f, 0, -3.72f), 0, 1, d3, false);
+            Place("modern_coffee_table_01", new Vector3(2.0f, 0, -2.85f), 90, 1, d3, false);
+            Place("side_table_01", new Vector3(3.15f, 0, -3.8f), 0, 1, d3, false);
+            Place("vintage_electric_kettle", new Vector3(3.15f, .55f, -3.8f), 30, 1, d3, false);
+            Place("potted_plant_01", new Vector3(.95f, 0, -3.8f), 0, 1, d3, false);
+            Place("binder_notebook", new Vector3(2.0f, .39f, -2.85f), 25, 1, d3, false);
+
+            // certificates and framed pictures
+            var d4 = Group("UPG_decor4", u);
+            Poster("cert_tech", new Vector3(-3.99f, 2.15f, .75f), .62f, .46f, 270, d4);
+            Poster("cert_phone", new Vector3(-3.99f, 2.15f, .05f), .62f, .46f, 270, d4);
+            Poster("cert_best", new Vector3(-3.99f, 1.6f, .4f), .62f, .46f, 270, d4);
+            Place("hanging_picture_frame_02", new Vector3(3.99f, 1.9f, .75f), 270, 1, d4, false);
+            Place("hanging_picture_frame_03", new Vector3(3.99f, 1.95f, .15f), 270, 1, d4, false);
+
+            // coloured LED strips and a lit display shelf
+            var d5 = Group("UPG_decor5", u);
+            Dyn("led_back", new Vector3(0, 2.93f, 1.33f), new Vector3(7.9f, .025f, .025f), "M_LedTeal", d5).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Dyn("led_right", new Vector3(3.98f, 2.93f, .6f), new Vector3(.025f, .025f, 1.5f), "M_LedPink", d5).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Dyn("led_left", new Vector3(-3.98f, 2.93f, -.7f), new Vector3(.025f, .025f, 4.0f), "M_LedPink", d5).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Dyn("led_skirt", new Vector3(0, .12f, 1.325f), new Vector3(7.9f, .02f, .02f), "M_LedTeal", d5).GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
+            AddLight("led_glow_a", LightType.Point, new Vector3(-1.5f, 2.7f, 1.0f), Vector3.zero, new Color(.2f, 1f, .9f), .7f, 3.2f, 0, LightmapBakeType.Realtime, LightShadows.None, d5);
+            AddLight("led_glow_b", LightType.Point, new Vector3(3.5f, 2.7f, .4f), Vector3.zero, new Color(1f, .3f, .7f), .7f, 3f, 0, LightmapBakeType.Realtime, LightShadows.None, d5);
+            Place("wooden_display_shelves_01", new Vector3(3.78f, 0, -2.75f), 0, 1, d5, false);
+
+            // the reception room behind the door in the left wall; until it is bought the door is shut
+            var nbl = Group("UPG_nobiglab", u);
+            Dyn("door_closed", new Vector3(-4.03f, 1.075f, -3.45f), new Vector3(.05f, 2.15f, 1.38f), "M_DarkWood", nbl);
+            Dyn("door_handle", new Vector3(-3.99f, 1.05f, -2.95f), new Vector3(.03f, .12f, .03f), "M_AluDark", nbl);
+            Poster("sign_store", new Vector3(-3.995f, 1.65f, -3.45f), .6f, .22f, 270, nbl);
+            var rc = Group("UPG_biglab", u);
+            Cube("rc_floor", new Vector3(-5.9f, -.05f, -2.4f), new Vector3(3.6f, .1f, 3.6f), "M_Floor", rc);
+            Cube("rc_ceiling", new Vector3(-5.9f, 3.05f, -2.4f), new Vector3(3.6f, .1f, 3.6f), "M_Ceiling", rc);
+            Cube("rc_wall_back", new Vector3(-5.9f, 1.5f, -.6f), new Vector3(3.6f, 3, .1f), "M_Wall", rc);
+            Cube("rc_wall_front", new Vector3(-5.9f, 1.5f, -4.2f), new Vector3(3.6f, 3, .1f), "M_Wall", rc);
+            Cube("rc_wall_left", new Vector3(-7.7f, 1.5f, -2.4f), new Vector3(.1f, 3, 3.7f), "M_Wall", rc);
+            Cube("rc_ledpanel", new Vector3(-5.9f, 2.99f, -2.4f), new Vector3(1.2f, .03f, .6f), "M_LightPanel", rc);
+            AddLight("rc_panel", LightType.Spot, new Vector3(-5.9f, 2.92f, -2.4f), new Vector3(90, 0, 0), new Color(1f, .98f, .95f), 16f, 7f, 150, LightmapBakeType.Baked, LightShadows.Soft, rc);
+            Place("metal_office_desk", new Vector3(-6.1f, 0, -2.4f), 90, 1, rc);
+            Place("classic_laptop", new Vector3(-6.1f, .79f, -2.2f), 100, .6f, rc);
+            Place("clipboard", new Vector3(-6.0f, .79f, -2.9f), 60, 1, rc);
+            Place("steel_frame_shelves_02", new Vector3(-7.35f, 0, -1.2f), 90, 1, rc);
+            Place("steel_frame_shelves_02", new Vector3(-7.35f, 0, -3.6f), 90, 1, rc);
+            Place("modern_arm_chair_01", new Vector3(-4.9f, 0, -1.25f), 200, 1, rc);
+            Place("potted_plant_01", new Vector3(-4.5f, 0, -3.8f), 0, 1, rc);
+            Place("metal_trash_can", new Vector3(-7.3f, 0, -2.4f), 0, .6f, rc);
+            Poster("sign_reception", new Vector3(-7.64f, 2.2f, -2.4f), 1.5f, .5f, 270, rc);
+            Poster("poster_gpu", new Vector3(-5.9f, 1.8f, -.66f), .9f, .8f, 0, rc);
 
             // ---- lights: a bright daytime lab. Daylight through the window and four ceiling LED panels are baked;
             // the lights that shape the device on the bench stay realtime (two with shadows).
@@ -224,6 +318,9 @@ namespace Hamaabada.EditorTools
             var lp = new GameObject("LightProbes").AddComponent<LightProbeGroup>(); lp.transform.SetParent(env, false);
             var pts = new List<Vector3>();
             for (float x = -1.6f; x <= 3.6f; x += .4f) for (float y = .5f; y <= 2.1f; y += .3f) for (float z = -1.2f; z <= 1.3f; z += .35f) pts.Add(new Vector3(x, y, z));
+            // the rest of the room, coarser: the third bench, the store racks and the coffee corner are lit by probes
+            for (float x = -3.8f; x <= 3.8f; x += .76f) for (float y = .3f; y <= 2.4f; y += .7f) for (float z = -3.9f; z <= 1.3f; z += .65f) if (!(x >= -1.6f && x <= 3.6f && z >= -1.2f)) pts.Add(new Vector3(x, y, z));
+            for (float x = -7.3f; x <= -4.4f; x += .95f) for (float y = .4f; y <= 2.2f; y += .9f) for (float z = -3.8f; z <= -1f; z += .9f) pts.Add(new Vector3(x, y, z));
             lp.probePositions = pts.ToArray();
 
             // ---- environment: HDRI sky for ambient light and reflections

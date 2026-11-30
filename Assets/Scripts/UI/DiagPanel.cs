@@ -103,31 +103,44 @@ namespace Hamaabada
             {
                 case Cat.Desktop:
                     App1("מידע מערכת", "info", SysInfo, display, "info");
-                    App1("התקנת מערכת הפעלה", "download", InstallOs, display && !D.os && D.AllParts().Any(p => Rules.IsStorage(p.D.type) && !p.broken), "os");
+                    App1("הגדרות BIOS", "settings", Bios, display, "bios");
+                    App1("התקנת מערכת הפעלה", "download", InstallOs, display && D.bios && !D.os && D.AllParts().Any(p => Rules.IsStorage(p.D.type) && !p.broken), "os");
                     App1("סריקת וירוסים", "virus", Virus, b.boots, "virus");
+                    App1("מנהלי התקנים", "chip", Drivers, b.boots, "drivers");
+                    App1("בדיקת זיכרון", "search", MemTest, display, "memtest");
+                    App1("בריאות כוננים", "save", Smart, display, "smart");
+                    App1("שיבוט כונן", "next", Clone, b.boots, "clone");
                     App1("מבחן עומס", "thermo", Stress, b.boots, "stress");
                     App1("מבחן ביצועים", "chart", Bench, b.boots, "bench");
                     App1("אוברקלוקינג", "upgrade", Overclock, b.boots, "oc");
                     break;
                 case Cat.Laptop:
                     App1("מידע מערכת", "info", SysInfo, display, "info");
+                    App1("הגדרות BIOS", "settings", Bios, display, "bios");
                     App1("בריאות סוללה", "battery", Battery, b.post, "battery");
                     App1("בדיקת מקלדת", "chip", Keyboard, b.boots, "keyboard");
+                    App1("בדיקת רשת", "search", Network, b.boots, "network");
+                    App1("בדיקת זיכרון", "search", MemTest, display, "memtest");
+                    App1("סריקת וירוסים", "virus", Virus, b.boots, "virus");
+                    App1("שיבוט כונן", "next", Clone, b.boots, "clone");
                     App1("מבחן עומס", "thermo", Stress, b.boots, "stress");
-                    App1("התקנת מערכת הפעלה", "download", InstallOs, b.post && !D.os && D.Part("ssd") != null && !D.Part("ssd").broken, "os");
+                    App1("התקנת מערכת הפעלה", "download", InstallOs, b.post && D.bios && !D.os && D.Part("ssd") != null && !D.Part("ssd").broken, "os");
                     break;
                 case Cat.Console:
                     App1("מידע מערכת", "info", SysInfo, display, "info");
                     App1("מבחן עומס", "thermo", Stress, b.powers && D.Part("fan") != null, "stress");
+                    if (D.D.Slot("drive") != null) App1("בדיקת כונן דיסקים", "play", Disc, display, "disc");
                     break;
                 case Cat.Controller:
                     App1("בדיקת סטיקים", "zoom", Sticks, true, "sticks");
+                    App1("בריאות סוללה", "battery", Battery, true, "battery");
                     break;
                 default:
                     App1("בדיקת מסך", "phone", ScreenTest, b.powers && D.Part("screen") != null, "screen");
                     App1("בריאות סוללה", "battery", Battery, b.powers, "battery");
                     App1("בדיקת טעינה", "power", Charging, b.powers, "charging");
                     App1("בדיקת מצלמה", "camera", CameraTest, b.boots, "camera");
+                    App1("בדיקת שמע ורטט", "play", Audio, b.boots, "audio");
                     break;
             }
             if (!display && D.D.cat != Cat.Controller && D.D.cat != Cat.Phone) { winTitle.text = "אין אות"; Big("אין אות מהמכשיר", b.message); }
@@ -142,7 +155,7 @@ namespace Hamaabada
             if (!W.View || !W.View.Powered) return false;
             if (running != null) { App.I.StopCoroutine(running); running = null; W.stressT = -1; }
             UI.Clear(view);
-            winTitle.text = app switch { "info" => "מידע מערכת", "os" => "התקנת מערכת הפעלה", "virus" => "סריקת וירוסים", "stress" => "מבחן עומס", "bench" => "מבחן ביצועים", "oc" => "אוברקלוקינג", "battery" => "בריאות סוללה", "keyboard" => "בדיקת מקלדת", "sticks" => "בדיקת סטיקים", "charging" => "בדיקת טעינה", "camera" => "בדיקת מצלמה", "screen" => "בדיקת מסך", _ => "" };
+            winTitle.text = app switch { "info" => "מידע מערכת", "os" => "התקנת מערכת הפעלה", "virus" => "סריקת וירוסים", "stress" => "מבחן עומס", "bench" => "מבחן ביצועים", "oc" => "אוברקלוקינג", "battery" => "בריאות סוללה", "keyboard" => "בדיקת מקלדת", "sticks" => "בדיקת סטיקים", "charging" => "בדיקת טעינה", "camera" => "בדיקת מצלמה", "screen" => "בדיקת מסך", "bios" => "הגדרות BIOS", "drivers" => "מנהלי התקנים", "memtest" => "בדיקת זיכרון", "smart" => "בריאות כוננים", "clone" => "שיבוט כונן", "network" => "בדיקת רשת", "disc" => "בדיקת כונן דיסקים", "audio" => "בדיקת שמע ורטט", _ => "" };
             switch (app)
             {
                 case "info": SysInfo(); return true;
@@ -157,6 +170,14 @@ namespace Hamaabada
                 case "charging": Charging(); return true;
                 case "camera": CameraTest(); return true;
                 case "screen": ScreenTest(); return true;
+                case "bios": Bios(); if (!D.bios) BiosFix(); return true;
+                case "drivers": Drivers(); if (!D.drivers) DriversFix(); return true;
+                case "memtest": MemTest(); return true;
+                case "smart": Smart(); return true;
+                case "clone": Clone(); if (CanClone(out _)) CloneRun(); return true;
+                case "network": Network(); return true;
+                case "disc": Disc(); return true;
+                case "audio": Audio(); return true;
             }
             return false;
         }
@@ -332,6 +353,193 @@ namespace Hamaabada
             MakeSlider("מעבד", 90, D.ocCpu, v => D.ocCpu = v);
             MakeSlider("כרטיס מסך", 260, D.ocGpu, v => D.ocGpu = v);
             Line("טיפ: אחרי שינוי, הרץ מבחן עומס ומבחן ביצועים", 440, 26, Theme.MutedDark);
+        }
+
+        // ---- BIOS setup
+        RTLTextMeshPro biosLab; Image biosBar;
+        void Bios()
+        {
+            UI.Clear(view);
+            Line("הגדרות BIOS", 0, 40);
+            Line(D.bios ? "ההגדרות תקינות" : "ההגדרות אופסו: השעון חזר ל-01/01/2000 וסדר האתחול ריק", 70, 28, D.bios ? Theme.GreenDark : Theme.RedDark);
+            var mb = D.Part("mb");
+            Line("לוח אם: " + (mb?.D.name ?? D.D.name), 130, 26, Theme.MutedDark);
+            Line("סוללת השעון (CR2032): " + (D.bios ? "3.0 וולט, תקינה" : "הוחלפה. צריך להגדיר מחדש"), 175, 26, Theme.MutedDark);
+            Line("סדר אתחול: " + (D.bios ? "הכונן הראשי ראשון" : "לא מוגדר"), 220, 26, Theme.MutedDark);
+            biosBar = Progress(330, out biosLab);
+            if (!D.bios)
+            {
+                var fix = UI.Btn(view, "טען ברירות מחדל והגדר שעון ואתחול", BiosFix, Theme.Teal, Theme.TextDark, 28, "settings");
+                ((RectTransform)fix.transform).At(new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(620, 76), new Vector2(.5f, 0)); fix.name = "bios_fix";
+            }
+        }
+
+        void BiosFix()
+        {
+            if (running != null || D.bios) return;
+            Run(Steps(3f, biosBar, biosLab, new[] { "טוען ברירות מחדל...", "מגדיר תאריך ושעה...", "מגדיר סדר אתחול...", "שומר ויוצא..." }, () =>
+            {
+                D.bios = true; W.lastBoot = Rules.Boot(D); Sound.Play("coin"); App.I.Hud.Refresh();
+                biosLab.text = "ההגדרות נשמרו. המחשב ממשיך לעלות"; status.text = $"{D.D.name} · " + W.lastBoot.message;
+            }));
+        }
+
+        // ---- drivers
+        RTLTextMeshPro drvLab; Image drvBar;
+        void Drivers()
+        {
+            UI.Clear(view);
+            Line("מנהל ההתקנים", 0, 40);
+            float y = 70;
+            var gpu = D.Part("gpu");
+            foreach (var (name, has) in new[] { ("כרטיס מסך: " + (gpu?.D.name ?? "גרפיקה מובנית"), true), ("כרטיס קול", true), ("כרטיס רשת", true), ("ערכת השבבים של לוח האם", true) })
+            { Line(name + (D.drivers ? " · מנהל התקן מעודכן" : " · חסר מנהל התקן"), y, 26, D.drivers ? Theme.GreenDark : Theme.H("#D97706")); y += 46; }
+            drvBar = Progress(y + 30, out drvLab);
+            if (!D.drivers)
+            {
+                var fix = UI.Btn(view, "הורד והתקן את כל מנהלי ההתקנים", DriversFix, Theme.Teal, Theme.TextDark, 28, "download");
+                ((RectTransform)fix.transform).At(new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(620, 76), new Vector2(.5f, 0)); fix.name = "drivers_fix";
+            }
+        }
+
+        void DriversFix()
+        {
+            if (running != null || D.drivers) return;
+            Run(Steps(4f, drvBar, drvLab, new[] { "מוריד מנהל התקן לכרטיס המסך...", "מתקין כרטיס קול...", "מתקין כרטיס רשת...", "מתקין ערכת שבבים..." }, () =>
+            {
+                D.drivers = true; W.lastBoot = Rules.Boot(D); Sound.Play("coin"); App.I.Hud.Refresh();
+                drvLab.text = "כל מנהלי ההתקנים הותקנו. הרזולוציה והקול חזרו"; status.text = $"{D.D.name} · " + W.lastBoot.message;
+            }));
+        }
+
+        // ---- memory test
+        void MemTest()
+        {
+            Line("בדיקת זיכרון: ארבעה מעברים על כל מקל", 0, 34);
+            var bar = Progress(70, out var lab);
+            var sticks = D.slots.Where(s => s.part != null && s.part.D.type is "ram" or "laptop_ram").ToList();
+            Run(Steps(4f, bar, lab, new[] { "מעבר 1 מתוך 4...", "מעבר 2 מתוך 4...", "מעבר 3 מתוך 4...", "מעבר 4 מתוך 4..." }, () =>
+            {
+                float y = 200; bool any = false;
+                foreach (var st in sticks)
+                {
+                    bool seated = st.latch; bool bad = st.part.broken;
+                    string label = D.D.Slot(st.slot).label;
+                    Line($"{label}: {st.part.D.name} · " + (!seated ? "לא מזוהה (לא יושב בתושבת)" : bad ? $"{Random.Range(900, 9000):N0} שגיאות. המקל תקול!" : "0 שגיאות"), y, 27, bad || !seated ? Theme.RedDark : Theme.GreenDark); y += 48;
+                    if (bad) { W.See(st.slot); any = true; }
+                }
+                if (sticks.Count == 0) Line("לא נמצא זיכרון", y, 27, Theme.RedDark);
+                lab.text = any ? "נמצא מקל זיכרון תקול" : "הבדיקה הסתיימה"; Sound.Play(any ? "found" : "click");
+            }));
+        }
+
+        // ---- drive health
+        void Smart()
+        {
+            Line("בריאות כוננים", 0, 40);
+            float y = 80; bool any = false;
+            foreach (var st in D.slots.Where(s => s.part != null && Rules.IsStorage(s.part.D.type)))
+            {
+                bool online = Rules.DriveOnline(D, st.slot); bool bad = st.part.broken;
+                string label = D.D.Slot(st.slot).label;
+                string state = bad ? "לא מגיב. הכונן תקול!" : !online ? "לא מזוהה: בדוק את הכבלים שלו" : st.part.D.type == "hdd" ? "תקין · 87% · כונן מכני איטי" : "תקין · 98%";
+                Line($"{label}: {st.part.D.name}", y, 28); Line(state, y + 40, 25, bad ? Theme.RedDark : !online ? Theme.H("#D97706") : Theme.GreenDark); y += 100;
+                if (bad) { W.See(st.slot); any = true; }
+            }
+            if (y < 100) Line("לא נמצאו כוננים", y, 28, Theme.RedDark);
+            Sound.Play(any ? "found" : "click");
+        }
+
+        // ---- clone the old drive to the new one
+        RTLTextMeshPro cloneLab; Image cloneBar;
+        bool SingleBay => D.D.slots.Count(x => Rules.IsStorage(x.type)) == 1;
+        PartInst OnlyDrive => D.AllParts().FirstOrDefault(x => Rules.IsStorage(x.D.type) && !x.broken);
+
+        bool CanClone(out string why)
+        {
+            why = null;
+            if (D.cloned) { why = "הנתונים כבר הועברו"; return false; }
+            if (SingleBay)
+            {
+                var only = OnlyDrive;
+                if (only == null) { why = "לא נמצא כונן תקין"; return false; }
+                if (string.IsNullOrEmpty(D.backupDrive)) { if (!D.os) { why = "אין מערכת לגבות"; return false; } return true; }
+                if (only.uid == D.backupDrive) { why = "הגיבוי שמור בדיסק החיצוני. החלף את הכונן ואז חזור לכאן לשחזור"; return false; }
+                return true;
+            }
+            var online = D.slots.Where(s => s.part != null && Rules.IsStorage(s.part.D.type) && !s.part.broken && Rules.DriveOnline(D, s.slot)).ToList();
+            if (online.Count < 2) { why = "צריך שני כוננים מחוברים: הישן עם הנתונים והחדש"; return false; }
+            return true;
+        }
+
+        void Clone()
+        {
+            UI.Clear(view);
+            bool backup = SingleBay && string.IsNullOrEmpty(D.backupDrive), restore = SingleBay && !backup;
+            Line(backup ? "גיבוי: העתקת המערכת והקבצים לדיסק חיצוני" : restore ? "שחזור: העתקת הגיבוי לכונן החדש" : "שיבוט כונן: העתקת המערכת והקבצים לכונן החדש", 0, 32);
+            bool ok = CanClone(out var why);
+            float y = 70;
+            foreach (var st in D.slots.Where(s => s.part != null && Rules.IsStorage(s.part.D.type)))
+            { Line($"{D.D.Slot(st.slot).label}: {st.part.D.name}", y, 26, Theme.MutedDark); y += 44; }
+            if (SingleBay) { Line("דיסק חיצוני של המעבדה: " + (backup ? "ריק" : "מכיל גיבוי"), y, 26, Theme.MutedDark); y += 44; }
+            cloneBar = Progress(y + 30, out cloneLab);
+            if (!ok) { cloneLab.text = why; return; }
+            var go = UI.Btn(view, backup ? "התחל גיבוי" : restore ? "התחל שחזור" : "התחל העתקה", CloneRun, Theme.Teal, Theme.TextDark, 28, "next");
+            ((RectTransform)go.transform).At(new Vector2(.5f, 0), new Vector2(0, 40), new Vector2(420, 76), new Vector2(.5f, 0)); go.name = "clone_go";
+        }
+
+        void CloneRun()
+        {
+            if (running != null || !CanClone(out _)) return;
+            bool backup = SingleBay && string.IsNullOrEmpty(D.backupDrive);
+            Run(Steps(5f, cloneBar, cloneLab, new[] { "מעתיק את מערכת ההפעלה...", "מעתיק מסמכים...", "מעתיק תמונות...", "מאמת את ההעתקה..." }, () =>
+            {
+                if (backup) { D.backupDrive = OnlyDrive.uid; cloneLab.text = "הגיבוי הושלם. עכשיו אפשר להחליף את הכונן"; }
+                else { D.cloned = true; D.os = true; cloneLab.text = SingleBay ? "המערכת והקבצים שוחזרו לכונן החדש" : "כל הנתונים הועברו. אפשר להוציא את הכונן הישן"; }
+                W.lastBoot = Rules.Boot(D); Sound.Play("coin"); App.I.Hud.Refresh();
+            }));
+        }
+
+        // ---- wireless network (laptops)
+        void Network()
+        {
+            var w = D.Part("wifi"); bool ant = D.D.Cable("ant") == null || D.Cabled("ant");
+            bool bad = w == null || w.broken;
+            Line("בדיקת רשת אלחוטית", 0, 40);
+            var icon = UI.Icon(view, "search", bad || !ant ? Theme.RedDark : Theme.GreenDark, 200); icon.rectTransform.At(new Vector2(.5f, .58f), Vector2.zero, new Vector2(200, 200));
+            Line(w == null ? "לא נמצא כרטיס אלחוטי" : bad ? "הכרטיס האלחוטי לא מגיב. הכרטיס תקול" : !ant ? "הכרטיס עובד, אבל הקליטה אפסית: כבלי האנטנה מנותקים" : "מחובר · קליטה מלאה · 480 מגה-ביט", 520, 30, bad || !ant ? Theme.RedDark : Theme.GreenDark);
+            if (w != null && bad) W.See("wifi"); else if (!ant) W.See("cable:ant");
+            Sound.Play(bad || !ant ? "found" : "click");
+        }
+
+        // ---- optical drive (consoles)
+        void Disc()
+        {
+            var dr = D.Part("drive"); bool cab = D.D.Cable("odd") == null || D.Cabled("odd");
+            bool bad = dr == null || dr.broken;
+            Line("בדיקת כונן דיסקים", 0, 40);
+            var bar = Progress(110, out var lab);
+            Run(Steps(3f, bar, lab, new[] { "מכניס דיסק בדיקה...", "מסובב...", "קורא..." }, () =>
+            {
+                lab.text = dr == null ? "לא נמצא כונן דיסקים" : bad ? "הדיסק מסתובב ולא נקרא: הכונן תקול" : !cab ? "הכונן לא מגיב: הכבל שלו מנותק" : "הדיסק נקרא בהצלחה";
+                lab.color = bad || !cab ? Theme.RedDark : Theme.GreenDark;
+                if (dr != null && bad) W.See("drive"); else if (!cab) W.See("cable:odd");
+                Sound.Play(bad || !cab ? "found" : "coin");
+            }));
+        }
+
+        // ---- speaker and vibration (phones)
+        void Audio()
+        {
+            var sp = D.Part("speaker"); var vb = D.Part("vib");
+            Line("בדיקת שמע ורטט", 0, 40);
+            bool sBad = sp == null || sp.broken, vBad = D.D.Slot("vib") != null && (vb == null || vb.broken);
+            Line("רמקול: " + (sp == null ? "לא מותקן" : sBad ? "אין צליל. הרמקול תקול" : "צליל בדיקה נשמע היטב"), 130, 30, sBad ? Theme.RedDark : Theme.GreenDark);
+            if (D.D.Slot("vib") != null) Line("מנוע רטט: " + (vb == null ? "לא מותקן" : vBad ? "אין רטט. המנוע תקול" : "רטט תקין"), 200, 30, vBad ? Theme.RedDark : Theme.GreenDark);
+            if (sp != null && sBad) W.See("speaker");
+            if (vb != null && vBad) W.See("vib");
+            if (!sBad) Sound.Play("notify"); else Sound.Play("found");
+            if (!vBad) Haptics.Medium();
         }
 
         void Battery()

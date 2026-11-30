@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace Hamaabada
 {
-    public enum Tool { Hand, Air, Paste, Cleaner, Heat, Solder, Meter, Thermal }
+    public enum Tool { Hand, Air, Paste, Cleaner, Heat, Solder, Meter, Thermal, Scope }
 
     /// Owns the device views on the benches and performs every hands-on action (screws, panels, latches, covers, cables,
     /// remove, install, paste, cleaning, heating, soldering, measuring, power). Each action plays its animation, then
@@ -14,7 +14,7 @@ namespace Hamaabada
     public class Workshop : MonoBehaviour
     {
         public static Workshop I;
-        public const int Benches = 2;
+        public const int Benches = 3;
         public DeviceView[] views = new DeviceView[Benches];
         public Transform[] anchors = new Transform[Benches];
         public int bench;
@@ -38,6 +38,9 @@ namespace Hamaabada
         {
             anchors[0] = GameObject.Find("Lab/Bench1/DeviceAnchor")?.transform;
             anchors[1] = GameObject.Find("Lab/Upgrades/UPG_bench2/DeviceAnchor")?.transform;
+            // inactive groups are not found by name: look through the upgrades root
+            var up = GameObject.Find("Lab/Upgrades");
+            if (up) { anchors[1] = up.transform.Find("UPG_bench2/DeviceAnchor"); anchors[2] = up.transform.Find("UPG_bench3/DeviceAnchor"); }
         }
 
         /// Matches the views to the save's benches.
@@ -140,7 +143,7 @@ namespace Hamaabada
         public void ClickScrew(Pick p)
         {
             if (Busy || !CheckPowerOff()) return;
-            bool power = false;
+            bool power = C.Has("driver");   // the electric screwdriver does all the screws of a part in one go
             switch (p.sub)
             {
                 case "door":
@@ -449,7 +452,12 @@ namespace Hamaabada
                 if (!Dev.Cabled(p.id)) See("cable:" + p.id);
                 return;
             }
-            if (p.kind != PickKind.Part) { App.I.Toast("כוון את המולטימטר לרכיב: ספק, סוללה, מאוורר או שקע"); return; }
+            if (p.kind != PickKind.Part)
+            {
+                // the USB tester reads the charging current of a closed phone or controller
+                if (Dev.D.cat is Cat.Phone or Cat.Controller && C.Has("usbtest")) { UsbTest(); return; }
+                App.I.Toast(Dev.D.cat is Cat.Phone or Cat.Controller ? "בודק USB (בשדרוגים) מודד את הטעינה בלי לפתוח. בלעדיו: פתח את המכשיר וכוון את המולטימטר לרכיב" : "כוון את המולטימטר לרכיב: ספק, סוללה, מאוורר או שקע"); return;
+            }
             var part = Dev.Part(p.id); var t = part.D.type;
             string msg;
             switch (t)
@@ -468,6 +476,50 @@ namespace Hamaabada
             if (part.broken && !msg.StartsWith("את הרכיב")) See(p.id);
             Sound.Play("meter"); Haptics.Light(); App.I.Toast(msg, 4);
             C.S.AddStat("measured"); Note("measure");
+        }
+
+        void UsbTest()
+        {
+            var port = Dev.Part("port"); var bat = Dev.Part("battery");
+            bool flex = Dev.D.Cable("portflex") != null && !Dev.Cabled("portflex");
+            bool batCable = Dev.D.Cable("batt") != null && !Dev.Cabled("batt");
+            string msg;
+            if (port != null && port.broken) { msg = "בודק USB: 0.00 אמפר, המגעים בשקע לא יציבים. שקע הטעינה תקול"; See("port"); }
+            else if (flex) { msg = "בודק USB: 0.00 אמפר, אבל השקע עצמו תקין. הכבל הגמיש של השקע מנותק בפנים"; See("cable:portflex"); }
+            else if (batCable) { msg = "בודק USB: המכשיר מושך 0.4 אמפר וכבה בלי כבל. מחבר הסוללה מנותק בפנים"; See("cable:batt"); }
+            else if (bat != null && bat.broken) { msg = "בודק USB: הטעינה מתחילה ב-2 אמפר ונעצרת אחרי שניות. הסוללה תקולה"; See("battery"); }
+            else msg = "בודק USB: טעינה של 2.1 אמפר, 5 וולט. הטעינה תקינה";
+            Sound.Play("meter"); Haptics.Light(); App.I.Toast(msg, 4.5f);
+            C.S.AddStat("measured"); Note("measure");
+        }
+
+        /// The digital microscope: a close look at a part shows burns, swollen capacitors, corrosion and cracked solder.
+        public void Scope(Pick p)
+        {
+            if (!C.Has("magnifier")) { Refuse("צריך מיקרוסקופ דיגיטלי (שדרוגים)"); return; }
+            if (p.kind != PickKind.Part) { App.I.Toast("כוון את המיקרוסקופ לרכיב בתוך המכשיר"); return; }
+            var part = Dev.Part(p.id); if (part == null) return;
+            var s = Dev.D.Slot(p.id);
+            string what = part.D.type switch
+            {
+                "mb" => "קבלים נפוחים ליד תושבת המעבד",
+                "gpu" => "סימני שריפה על מייצבי המתח של הכרטיס",
+                "psu" or "console_psu" => "קבל שהתפוצץ בתוך הספק",
+                "cpu" => "כתם שרוף במרכז המעבד",
+                "ram" or "laptop_ram" => "מגעי זהב שחוקים ושבב סדוק",
+                "ssd" or "m2" or "hdd" or "laptop_ssd" or "console_ssd" => "בקר שרוף על לוח הכונן",
+                "hdmi_port" or "phone_port" or "laptop_dc" => "פינים עקומים והלחמות סדוקות בשקע",
+                "stick_module" => "מסילת פחם שחוקה בפוטנציומטר",
+                "phone_screen" or "laptop_screen" => "קרע בכבל הגמיש של המסך",
+                "phone_camera" => "עדשה סדוקה וחיישן עם כתם",
+                "laptop_keyboard" => "קורוזיה ירוקה מנוזל על פס המקלדת",
+                "laptop_wifi" => "אנטנה שנתלשה מהמחבר שלה",
+                "console_drive" => "עדשת לייזר שרוטה",
+                _ => part.D.type.Contains("battery") ? "סוללה נפוחה" : part.D.type.Contains("fan") || part.D.type == "cooler" ? "מיסב שחוק וציר עקום" : "נזק נראה לעין"
+            };
+            if (part.broken) { App.I.Toast($"מיקרוסקופ: {what}. ה{s.label} תקול!", 4.5f); See(p.id); }
+            else App.I.Toast($"מיקרוסקופ: ה{s.label} נראה תקין, בלי שריפות ובלי קורוזיה", 3);
+            Sound.Play("meter"); Haptics.Light(); C.S.AddStat("measured"); Note("measure");
         }
 
         /// Marks a fault as found. Keys are slot ids (broken parts) or the fault itself ("cable:atx", "seat:ram_0").

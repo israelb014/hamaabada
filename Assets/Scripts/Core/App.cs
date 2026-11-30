@@ -136,6 +136,7 @@ namespace Hamaabada
             var c = fresh ? Career.New(slot, false) : Career.Load(slot);
             if (c == null) { Toast("השמירה פגומה ולא נטענה"); return; }
             Career = c;
+            Career.Unlocked += a => { Sound.Play("found"); Toast($"הישג חדש: {a.name}", 4); };
             if (fresh) Career.Save();
             EnterGame();
             if (fresh) UIR.Open(new InfoPanel("ברוכים הבאים למעבדה!", "פתחת מעבדת תיקונים קטנה ברמלה.\nהזמנות מגיעות לטלפון: מקבלים עבודה, מתקנים את המכשיר ומחזירים ללקוח.\nעוזר ההרכבה שמשמאל מראה בכל רגע מה הצעד הבא.", "home", "יוצאים לדרך"));
@@ -232,7 +233,7 @@ namespace Hamaabada
                     var (inc, exp, arrived) = Career.EndDay();
                     Work.Sync(); Hud.Refresh();
                     Sound.Play("morning");
-                    UIR.Open(new InfoPanel($"בוקר טוב! יום {Career.S.day}", $"אתמול: הכנסות {UI.Money(inc)} · הוצאות {UI.Money(exp)}\n{(arrived > 0 ? (arrived == 1 ? "הגיע חלק אחד מהחנות. " : $"הגיעו {arrived} חלקים מהחנות. ") : "")}יש הודעות חדשות בהזמנות.", "clock"));
+                    UIR.Open(new InfoPanel($"בוקר טוב! יום {Career.S.day}", $"אתמול: הכנסות {UI.Money(inc)} · הוצאות {UI.Money(exp)}\n{(arrived > 0 ? (arrived == 1 ? "הגיע חלק אחד מהחנות. " : $"הגיעו {arrived} חלקים מהחנות. ") : "")}יש הודעות חדשות בהזמנות.{(Career.S.eventToday != null ? "\n\nהיום: " + Jobs.EventName(Career.S.eventToday) : "")}", Career.S.eventToday != null ? "star" : "clock"));
                 }, .4f);
             });
         }

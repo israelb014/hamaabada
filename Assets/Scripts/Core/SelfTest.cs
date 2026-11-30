@@ -129,6 +129,14 @@ namespace Hamaabada
                     if (p[0] == "ram" && s.type is "ram" or "laptop_ram") needGb = Mathf.Max(8, (int.Parse(p[1]) - Rules.RamGb(d) + 1) / Mathf.Max(1, d.D.slots.Count(x => x.type == s.type && d.Part(x.id) == null)));
                     if (p[0] == "storage" && Rules.IsStorage(s.type)) needGb = int.Parse(p[1]) - Rules.StorageGb(d);
                     if (p[0] == "rgb" && s.type == "fan") rgb = true;
+                    if (p[0] == "bench")
+                    {
+                        // a build to a benchmark target: a processor for about a third of the score, the graphics card for the rest
+                        int target = int.Parse(p[1]);
+                        if (s.type == "cpu") needPerf = Mathf.Max(needPerf, target / 200);
+                        if (s.type == "gpu") needPerf = Mathf.Max(needPerf, Mathf.CeilToInt((target * 1.02f - (d.Part("cpu")?.D.perf ?? 50) * 55 - Mathf.Max(16, Rules.RamGb(d)) * 18 - 500) / 115f));
+                        if (s.type == "ram") needGb = Mathf.Max(needGb, 8);
+                    }
                 }
             if (s.type == "psu") needPsu = Mathf.Max(needPsu, Rules.Watts(d) - (d.Part("psu")?.D.watts ?? 0));
             // replacing a broken part: the same socket, memory type and at least the same size, as a technician would
@@ -188,6 +196,7 @@ namespace Hamaabada
                 {
                     UIRoot.I.Open(App.I.Diag); yield return null;
                     ok = App.I.Diag.Launch(a.app);
+                    if (a.app == "oc") { int want = 10; foreach (var f in W.JobNow?.faults ?? new List<string>()) if (f.StartsWith("oc:")) want = int.Parse(f.Substring(3)); if (W.Dev.ocCpu < want) W.Dev.ocCpu = want; else ok = false; }
                     float t = 0; while (App.I.Diag.Running && t < 20) { t += Time.deltaTime; if (W.Fast) Time.timeScale = 8; yield return null; }
                     Time.timeScale = 1;
                     UIRoot.I.CloseAll(); yield return null;
@@ -209,7 +218,7 @@ namespace Hamaabada
                     string want = !W.lastBoot?.powers ?? false ? "meter" : "post";
                     var up = Catalog.Upgrades.FirstOrDefault(u => u.id == want);
                     if (up != null && !C.Has(want) && C.S.level >= up.level && C.S.money >= up.price + 300) { C.BuyUpgrade(up); App.I.Hud.BuildTools(); break; }
-                    if (C.Has("post") && W.lastBoot != null && Jobs.PostSlot.TryGetValue(W.lastBoot.code, out var ps)) { W.See(ps); break; }
+                    if (C.Has("post") && W.lastBoot != null && Jobs.PostSlot.TryGetValue(W.lastBoot.code, out var ps) && !job.seen.Contains(ps)) { W.See(ps); break; }
                     guesses++; W.See(hidden.StartsWith("broken") ? hidden.Split(':')[1] : hidden);
                     break;
                 }
@@ -309,14 +318,14 @@ namespace Hamaabada
         {
             int slot = 2; Career.Delete(slot);
             App.I.StartCareer(slot, true); yield return Wait(.5f); UIRoot.I.CloseAll();
-            C.S.level = 9; C.S.money = 50000;
+            C.S.level = Career.MaxLevel; C.S.money = 200000;
             foreach (var u in Catalog.Upgrades) if (!C.S.upgrades.Contains(u.id)) C.S.upgrades.Add(u.id);
             W.Fast = !Has("-slow"); verbose = true;
             int times = int.Parse(Arg("-times", "3"));
             foreach (var id in Arg("-kinds").Split(','))
                 for (int i = 0; i < times; i++)
                 {
-                    var k = Jobs.kinds.First(x => x.id == id);
+                    var k = Jobs.Kinds.First(x => x.id == id);
                     var j = Jobs.Offer(C.S, k.cat, false, k.id);
                     Jobs.Outcome o = null; yield return DoJob(j, r => o = r); UIRoot.I.CloseAll();
                     Check(o != null && o.fixedAll && o.stars >= 4, $"kind {id} run {i}: {o?.stars} stars {(o == null ? "" : string.Join(" | ", o.notes))}");
@@ -456,7 +465,7 @@ namespace Hamaabada
             yield return Shot("33_all_upgrades_lab");
             var shotCat = new HashSet<string>();
             W.Fast = true;
-            foreach (var k in Jobs.kinds)
+            foreach (var k in Jobs.Kinds)
             {
                 if (quick && !shotCat.Add("q" + k.cat)) continue;
                 var j = Jobs.Offer(C.S, k.cat, false, k.id);
@@ -581,7 +590,7 @@ namespace Hamaabada
             all.AddRange(Catalog.Types.Values.Select(t => t.name + ": " + t.what));
             all.AddRange(Catalog.Upgrades.Select(u => u.name + " · " + u.desc));
             foreach (var d in Catalog.Devices.Values) { all.Add(d.name + " · " + d.brand); all.AddRange(d.slots.Select(s => s.label + (s.cover != null ? " · " + s.cover : "") + (s.latchLabel != null ? " · " + s.latchLabel : ""))); all.AddRange(d.cables.Select(c => c.label)); all.AddRange(d.doors.Select(x => x.label)); }
-            foreach (var k in Jobs.kinds) all.AddRange(k.texts);
+            foreach (var k in Jobs.Kinds) all.AddRange(k.texts);
             all.AddRange(new[] { "broken:x", "dust", "paste:x", "noos", "virus", "bios", "drivers", "clone", "ram:32", "storage:1500", "fast", "gpu:70", "cpu:70", "psu", "cable:x", "seat:x", "dual", "fans:3", "rgb:4", "temp:75", "bench:9000", "oc:10", "build" }.Select(Rules.FaultName));
             all.AddRange(new[] { "00", "C0", "C1", "C8", "CF", "d3", "b2", "b0", "A2", "E5", "PS", "A0" }.Select(c => $"POST {c}: {Jobs.PostMeaning(c)}"));
             all.AddRange(new[] { "ספק כוח: כל המתחים תקינים", "הגדרת ה-BIOS", "גוף הקירור של ה-M.2", "ל-16GB לפחות", "נמכר לגרוטאות ב-₪5", "מעבדים (6)", "שולחן 2 (ריק)", "להבריג (6 ברגים) עכשיו", "כבל המאוורר (CPU_FAN) מנותק", "מותקנת (1.0.0).", "זיכרון (16GB) ואחסון (1TB)", "אקספרס (₪40)", "מקסימום: 67° · 71°", "פוטנציומטר: 1.2 קילו-אוהם במנוחה במקום 5. יש סחיפה!", "תשלום: ₪1,250 · עוד 2 ימים", "RTZ 4070 / RX 7800 ומעלה", "32GB · DDR5 6000 · RGB", "SSD 2.5\" · 500GB", "עבר בהצלחה · מעבד עד 67 מעלות, כרטיס מסך עד 71 מעלות", "סוללה: מתח תקין, קיבולת 96%", "אבק: 45%", "הספק דורש 650W ומעלה", "כבל מאוורר המעבד, למחבר CPU_FAN", "במקום. עכשיו להבריג 6 ברגים", "העגלה ריקה · בקופה ₪2,270", "3 פריטים · ₪1,250 · אקספרס +₪190", "יום 12 · רמה 4", "X770 לא מתאים: המעבד בתושבת AM5 ולוח האם בתושבת LGA1700", "(סוגריים) [מרובעים] 50% +10%", "גרסה 1.1.0 זמינה להורדה. אצלך מותקנת גרסה 1.0.0", "Ctrl+Z מבטל פעולה · Esc חוזר" });

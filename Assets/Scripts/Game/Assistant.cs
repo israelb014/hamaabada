@@ -189,7 +189,11 @@ namespace Hamaabada
                 {
                     var end = d.D.Slot(cd.from == "case" ? cd.to : cd.from);
                     var a = Access(d, end); if (a != null) return a;
-                    if (d.D.cat == Cat.Phone) { var o = OpenScreen(d); if (o != null) return o; }
+                    if (d.D.cat == Cat.Phone)
+                    {
+                        var o = OpenScreen(d); if (o != null) return o;
+                        if (c is "batt" or "lcd" or "camflex" && d.Part("shield") != null) { var sh = d.D.Slot("shield"); return RemoveSteps(d, sh) ?? Named(S(StepKind.Remove, "הוצא את לוחית המגן שמכסה את המחברים (לחץ עליה)", "shield"), d, sh); }
+                    }
                     continue;
                 }
                 return S(StepKind.Cable, $"חבר את {cd.label}: לחץ על המחבר המסומן", cd.to == "case" ? cd.from : cd.to, c, -1, true).T(cd.label, CableWhat(cd));
@@ -288,8 +292,16 @@ namespace Hamaabada
                     case "drivers": if (!known && !poweredOnce) break; return DiagStep(d, powered, "drivers", "מנהלי התקנים", "פתח את מסך הבדיקות והפעל 'עדכון מנהלי התקנים'", Have);
                     case "clone":
                     {
+                        if (D.slots.Count(x => Rules.IsStorage(x.type)) == 1)
+                        {
+                            // one drive bay: back up to an external disk, swap the drive, restore
+                            var only = d.AllParts().FirstOrDefault(x => Rules.IsStorage(x.D.type));
+                            if (string.IsNullOrEmpty(d.backupDrive)) return DiagStep(d, powered, "clone", "גיבוי", "לפני שמחליפים את הכונן: פתח את מסך הבדיקות והפעל 'שיבוט כונן' כדי לגבות את הקבצים לדיסק חיצוני", Have);
+                            if (only == null || only.uid == d.backupDrive) break;   // the storage step that follows swaps the drive
+                            return DiagStep(d, powered, "clone", "שחזור", "פתח את מסך הבדיקות והפעל 'שיבוט כונן' כדי לשחזר את המערכת והקבצים לכונן החדש", Have);
+                        }
                         var src = d.AllParts().Count(x => Rules.IsStorage(x.D.type));
-                        if (src < 2) { var off = Off(); if (off != null) return off; var slot = new[] { "m2", "ssd", "hdd" }.Select(D.Slot).First(s => s != null && d.Part(s.id) == null); return InstallSteps(d, slot, Have); }
+                        if (src < 2) { var off = Off(); if (off != null) return off; var slot = new[] { "m2", "ssd", "hdd" }.Select(D.Slot).FirstOrDefault(s => s != null && d.Part(s.id) == null); if (slot == null) break; return InstallSteps(d, slot, Have); }
                         return DiagStep(d, powered, "clone", "שיבוט כונן", "פתח את מסך הבדיקות והפעל 'שיבוט כונן' כדי להעתיק את הנתונים לכונן החדש", Have);
                     }
                     case "ram":
@@ -297,7 +309,6 @@ namespace Hamaabada
                         var off = Off(); if (off != null) return off;
                         var slots = D.slots.Where(s => s.type is "ram" or "laptop_ram").ToList();
                         var free = slots.Where(s => d.Part(s.id) == null).OrderByDescending(s => s.blockedBy.Length).FirstOrDefault();
-                        if (free == null) { var unfinished = slots.Select(s => Fasten(d, s)).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished; }
                         if (free == null) { var small = slots.OrderBy(s => d.Part(s.id).D.gb).First(); return RemoveSteps(d, small) ?? Named(S(StepKind.Remove, $"כל החריצים תפוסים: הוצא את המקל הקטן ({d.Part(small.id).D.gb}GB) והחלף בגדול יותר", small.id), d, small); }
                         var st = InstallSteps(d, free, Have);
                         if (st != null && st.kind is StepKind.Install or StepKind.Shop) st.text = $"צריך לפחות {p[1]}GB זיכרון (כרגע {Rules.RamGb(d)}GB). " + st.text;
@@ -310,7 +321,12 @@ namespace Hamaabada
                         var cab = CableSteps(d, c => c.StartsWith("sata")); if (cab != null) return cab;
                         // the bay that needs the least taken apart first: a 2.5" drive, then a hard drive, then the M.2 under the graphics card
                         var free = new[] { "ssd", "hdd", "m2" }.Select(D.Slot).FirstOrDefault(s => s != null && d.Part(s.id) == null && (p[0] != "fast" || s.type != "hdd"));
-                        if (free == null) break;
+                        if (free == null)
+                        {
+                            var bays = D.slots.Where(x => Rules.IsStorage(x.type) && d.Part(x.id) != null && (p[0] != "fast" || x.type == "hdd")).OrderBy(x => d.Part(x.id).D.gb).ToList();
+                            if (bays.Count == 0) break;
+                            return RemoveSteps(d, bays[0]) ?? Named(S(StepKind.Remove, $"אין מקום לכונן נוסף: הוצא את הכונן הקיים ({UI.Size(d.Part(bays[0].id).D.gb)}) והחלף בגדול יותר", bays[0].id), d, bays[0]);
+                        }
                         var st = InstallSteps(d, free, Have);
                         if (st != null && st.kind is StepKind.Install or StepKind.Shop) st.text = (p[0] == "fast" ? "הלקוח רוצה כונן SSD מהיר. " : $"צריך לפחות {int.Parse(p[1]) / 1000f:0.#}TB אחסון בסך הכול. ") + st.text;
                         return st;
@@ -356,12 +372,12 @@ namespace Hamaabada
                         var a = AnyAccess(d); if (a != null) return a;
                         // move a stick from an odd slot to the matching free slot
                         var filled = Enumerable.Range(0, 4).Where(i => d.Part("ram_" + i) != null).ToList();
-                        var unfinished = filled.Select(i => Fasten(d, D.Slot("ram_" + i))).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished;
                         if (filled.Count >= 2)
                         {
                             int keep = filled[0], move = filled[1], target = (keep + 2) % 4;
                             if (d.Part("ram_" + target) == null && move != target) return RemoveSteps(d, D.Slot("ram_" + move)) ?? Named(S(StepKind.Remove, $"המקלות יושבים בחריצים צמודים. הוצא את המקל מחריץ {move + 1} והעבר אותו לחריץ {target + 1}", "ram_" + move), d, D.Slot("ram_" + move));
                         }
+                        var unfinished = filled.Select(i => Fasten(d, D.Slot("ram_" + i))).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished;
                         if (filled.Count == 1) { int target = (filled[0] + 2) % 4; var st = InstallSteps(d, D.Slot("ram_" + target), Have); if (st != null && st.kind == StepKind.Install) st.text = $"התקן את המקל השני בחריץ {target + 1} (ערוץ כפול: חריצים {filled[0] + 1} ו-{target + 1})"; return st; }
                         break;
                     }
@@ -405,6 +421,11 @@ namespace Hamaabada
                     }
                     case "bench": case "build": case "oc":
                     {
+                        if (p[0] != "oc")
+                        {
+                            var bs = BuildSteps(d, Have, p[0] == "bench" || j.faults.Any(x => x.StartsWith("bench")));
+                            if (bs != null) { var off = Off(); if (off != null) return off; return bs; }
+                        }
                         var close = CloseSteps(d, Have);
                         if (close != null && close.kind != StepKind.DoorClose && close.kind != StepKind.DoorScrew) { var off = Off(); if (off != null) return off; return close; }
                         if (!powered) return S(StepKind.Power, "הדלק את המחשב (כפתור ההפעלה)").T(D.name);
@@ -462,7 +483,7 @@ namespace Hamaabada
         static AStep DiagStep(DeviceState d, bool powered, string app, string title, string text, System.Func<SlotDef, bool> have)
         {
             var b = Rules.Boot(d);
-            bool needsBoot = app is "virus" or "drivers" or "clone";
+            bool needsBoot = app is "virus" or "drivers" || (app == "clone" && (string.IsNullOrEmpty(d.backupDrive) || d.D.slots.Count(x => Rules.IsStorage(x.type)) > 1));
             if (needsBoot ? !b.boots : !b.display)
             {
                 // the device cannot show a picture yet: finish the hardware first
@@ -482,6 +503,11 @@ namespace Hamaabada
                 {
                     var a = powered ? S(StepKind.PowerOff, "כבה את המכשיר ופתח אותו כדי לבדוק את הכבלים").T("אבחון") : AnyAccess(d);
                     if (a != null) return a;
+                    if (d.D.cat == Cat.Phone)
+                    {
+                        var o = OpenScreen(d); if (o != null) return o;
+                        if (d.Part("shield") != null) { var sh = d.D.Slot("shield"); return RemoveSteps(d, sh) ?? Named(S(StepKind.Remove, "המחברים מתחת ללוחית המגן: הוצא אותה (לחץ עליה)", "shield"), d, sh); }
+                    }
                     return S(StepKind.Info, "בדוק את הכבלים בפנים: הצבע על תקע שנראה רופף כדי לבדוק אותו").T("בדיקת כבלים", "כבל שהשתחרר בהובלה הוא תקלה נפוצה וזולה.");
                 }
                 case "seat":
@@ -510,13 +536,14 @@ namespace Hamaabada
                     {
                         if (!Up("meter")) return S(StepKind.Info, "שום דבר לא נדלק. החשודים: ספק הכוח או כבל שהשתחרר. מולטימטר (בשדרוגים) יגיד בוודאות אם הספק תקין").T("אבחון");
                         var a = powered ? S(StepKind.PowerOff, "כבה את המכשיר").T("אבחון") : AnyAccess(d); if (a != null) return a;
+                        if (sd.type == "mb") return Tool_(Tool.Meter, "mb", "הספק תקין ועדיין שום דבר לא נדלק: מדוד עם המולטימטר את לוח האם");
                         return Tool_(Tool.Meter, "psu", "שום דבר לא נדלק: בחר את המולטימטר ולחץ על ספק הכוח כדי למדוד אותו");
                     }
-                    if (b != null && b.beeps == 3) return sd.type == "ram" && b.boots ? App("info", "פתח את 'מידע מערכת' במסך הבדיקות ובדוק כמה זיכרון מזוהה") : S(StepKind.Info, "שלושה צפצופים = בעיה בזיכרון. המקל התקול סומן בכרטיס העבודה").T("אבחון");
+                    if (b != null && b.beeps == 3) return sd.type == "ram" && b.boots ? App("memtest", "פתח את 'בדיקת זיכרון' במסך הבדיקות כדי למצוא את המקל התקול") : S(StepKind.Info, "שלושה צפצופים = בעיה בזיכרון. המקל התקול סומן בכרטיס העבודה").T("אבחון");
                     if (b != null && b.beeps == 1) return S(StepKind.Info, "צפצוף ארוך ושניים קצרים = בעיה בכרטיס המסך").T("אבחון");
-                    if (sd.type == "ram") return App("info", "המחשב עולה אבל לא יציב: פתח את 'מידע מערכת' במסך הבדיקות ובדוק כמה זיכרון מזוהה");
+                    if (sd.type == "ram") return App("memtest", "המחשב עולה אבל לא יציב: הרץ 'בדיקת זיכרון' במסך הבדיקות כדי למצוא מקל תקול");
                     if (sd.type == "fan") return S(StepKind.Info, "הדלק את המחשב עם פנל פתוח והסתכל איזה מאוורר לא מסתובב").T("אבחון");
-                    if (Rules.IsStorage(sd.type)) return S(StepKind.Info, "המחשב לא מוצא כונן תקין: הכונן כנראה תקול").T("אבחון");
+                    if (Rules.IsStorage(sd.type)) return b != null && b.display ? App("smart", "הרץ 'בריאות כוננים' במסך הבדיקות כדי לראות איזה כונן לא מגיב") : S(StepKind.Info, "המחשב לא מוצא כונן תקין: הכונן כנראה תקול").T("אבחון");
                     if (sd.type == "cooler") return App("stress", "הרץ 'מבחן עומס' והסתכל אם מאוורר המעבד מסתובב");
                     if (b != null && b.code != "--" && !b.boots && Up("post")) return S(StepKind.Info, $"כרטיס ה-POST מראה {b.code}: {Jobs.PostMeaning(b.code)}").T("אבחון");
                     return S(StepKind.Info, Up("post") ? "הסתכל בקוד שעל כרטיס ה-POST (במסך הבדיקות)" : "אין צפצוף ואין תמונה: לוח האם או המעבד. כרטיס POST (בשדרוגים) יגיד מי מהם").T("אבחון");
@@ -524,7 +551,7 @@ namespace Hamaabada
                     if (sd.type == "laptop_battery") return App("battery", "פתח את מסך הבדיקות ובדוק 'בריאות סוללה'");
                     if (sd.type == "laptop_keyboard") return App("keyboard", "פתח את מסך הבדיקות והפעל 'בדיקת מקלדת'");
                     if (sd.type == "laptop_wifi") return App("network", "פתח את מסך הבדיקות והפעל 'בדיקת רשת'");
-                    if (sd.type == "laptop_ram") return App("info", "פתח את 'מידע מערכת' במסך הבדיקות");
+                    if (sd.type == "laptop_ram") return App("memtest", "המחשב קורס: הרץ 'בדיקת זיכרון' במסך הבדיקות");
                     if (sd.type == "m2") return App("info", "פתח את 'מידע מערכת' במסך הבדיקות");
                     if (sd.type == "laptop_fan") return App("stress", "הרץ 'מבחן עומס' ובדוק אם המאוורר מסתובב");
                     if (sd.type == "laptop_dc") return Up("meter") ? Tool_(Tool.Meter, "dc", "המחשב לא נטען: פתח אותו ומדוד את שקע הטעינה עם המולטימטר") : App("battery", "בדוק ב'בריאות סוללה' אם המחשב מקבל חשמל מהמטען");
@@ -543,6 +570,21 @@ namespace Hamaabada
                     if (sd.type is "phone_speaker" or "phone_vib") return App("audio", "פתח את מסך הבדיקות והפעל 'בדיקת שמע ורטט'");
                     return App("battery", "פתח את מסך הבדיקות ובדוק את הסוללה");
             }
+        }
+
+        /// A desktop from an empty case: board, processor, cooler, memory, power supply, a drive, and a graphics card when one is needed.
+        static AStep BuildSteps(DeviceState d, System.Func<SlotDef, bool> have, bool gaming)
+        {
+            if (d.D.cat != Cat.Desktop) return null;
+            foreach (var id in new[] { "mb", "cpu", "cooler", "ram_0", "ram_2", "psu" })
+            {
+                var s = d.D.Slot(id);
+                if (d.Part(id) == null || Fasten(d, s) != null) return InstallSteps(d, s, have);
+            }
+            if (!d.AllParts().Any(p => Rules.IsStorage(p.D.type))) return InstallSteps(d, d.D.Slot("m2"), have);
+            var cpu = d.Part("cpu");
+            if (d.Part("gpu") == null && (gaming || cpu.D.igpu == 0)) return InstallSteps(d, d.D.Slot("gpu"), have);
+            return null;
         }
 
         // ------------------------------------------------------------ free build

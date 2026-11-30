@@ -55,7 +55,13 @@ def main():
               "metal_tool_chest", "tool_cart", "steel_frame_shelves_01", "potted_plant_02", "potted_plant_04", "wall_clock",
               "cardboard_box_01", "office_notepads", "lubricant_spray", "measuring_tape_01", "mounted_fluorescent_lights",
               "drawer_cabinet", "metal_stool_01", "multi_cleaner_bottle", "metal_office_desk", "industrial_wall_lamp",
-              "hanging_industrial_lamp", "plastic_crate_01", "standing_picture_frame_01", "wooden_bookshelf_worn"]:
+              "hanging_industrial_lamp", "plastic_crate_01", "standing_picture_frame_01", "wooden_bookshelf_worn",
+              # v1.2.0: third bench, stock room, coffee corner, certificate wall, reception room
+              "Sofa_01", "modern_arm_chair_01", "CoffeeCart_01", "modern_coffee_table_01", "vintage_electric_kettle",
+              "fancy_picture_frame_01", "hanging_picture_frame_01", "hanging_picture_frame_02", "hanging_picture_frame_03",
+              "steel_frame_shelves_02", "steel_frame_shelves_03", "wooden_display_shelves_01", "potted_plant_01",
+              "metal_trash_can", "plastic_crate_02", "television_02", "modern_ceiling_lamp_01", "boombox", "side_table_01",
+              "metal_stool_02", "bench_vice_01", "classic_laptop", "binder_notebook", "clipboard"]:
         try: ph_model(m)
         except Exception as e: print("MODEL FAIL", m, e)
     for a in ["Metal009", "Metal012", "Rubber004", "Plastic006", "Metal046B", "PaintedMetal004", "Fabric048"]:

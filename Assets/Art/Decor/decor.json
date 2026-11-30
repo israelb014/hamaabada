@@ -192,5 +192,405 @@
   "normal": "Assets/Art/Decor/tool_cart/0_normal.jpg",
   "alpha": false,
   "mask": "Assets/Art/Decor/tool_cart/0_mask.png"
+ },
+ "D_Sofa_01_0": {
+  "albedo": "Assets/Art/Decor/Sofa_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/Sofa_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/Sofa_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_modern_arm_chair_01_0": {
+  "albedo": "Assets/Art/Decor/modern_arm_chair_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/modern_arm_chair_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/modern_arm_chair_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_modern_arm_chair_01_1": {
+  "albedo": "Assets/Art/Decor/modern_arm_chair_01/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/modern_arm_chair_01/1_normal.jpg",
+  "arm": "Assets/Art/Decor/modern_arm_chair_01/1_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_0": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_1": {
+  "alpha": false
+ },
+ "D_CoffeeCart_01_2": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/2_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/2_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_3": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/3_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/3_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/3_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_4": {
+  "alpha": false
+ },
+ "D_CoffeeCart_01_5": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/5_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/5_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/5_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_6": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/6_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/6_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/6_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_7": {
+  "alpha": false
+ },
+ "D_CoffeeCart_01_8": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/8_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/8_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/8_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_9": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/9_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/9_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/9_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_10": {
+  "alpha": false
+ },
+ "D_CoffeeCart_01_11": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/11_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/11_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/11_arm.jpg",
+  "alpha": false
+ },
+ "D_CoffeeCart_01_12": {
+  "albedo": "Assets/Art/Decor/CoffeeCart_01/12_albedo.jpg",
+  "normal": "Assets/Art/Decor/CoffeeCart_01/12_normal.jpg",
+  "arm": "Assets/Art/Decor/CoffeeCart_01/12_arm.jpg",
+  "alpha": false
+ },
+ "D_modern_coffee_table_01_0": {
+  "albedo": "Assets/Art/Decor/modern_coffee_table_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/modern_coffee_table_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/modern_coffee_table_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_vintage_electric_kettle_0": {
+  "albedo": "Assets/Art/Decor/vintage_electric_kettle/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/vintage_electric_kettle/0_normal.jpg",
+  "arm": "Assets/Art/Decor/vintage_electric_kettle/0_arm.jpg",
+  "alpha": false
+ },
+ "D_vintage_electric_kettle_1": {
+  "albedo": "Assets/Art/Decor/vintage_electric_kettle/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/vintage_electric_kettle/1_normal.jpg",
+  "arm": "Assets/Art/Decor/vintage_electric_kettle/1_arm.jpg",
+  "alpha": true
+ },
+ "D_fancy_picture_frame_01_0": {
+  "albedo": "Assets/Art/Decor/fancy_picture_frame_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/fancy_picture_frame_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/fancy_picture_frame_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_fancy_picture_frame_01_1": {
+  "albedo": "Assets/Art/Decor/fancy_picture_frame_01/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/fancy_picture_frame_01/1_normal.jpg",
+  "arm": "Assets/Art/Decor/fancy_picture_frame_01/1_arm.jpg",
+  "alpha": false
+ },
+ "D_hanging_picture_frame_01_0": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_picture_frame_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_hanging_picture_frame_01_1": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_01/1_albedo.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_01/1_arm.jpg",
+  "alpha": false
+ },
+ "D_hanging_picture_frame_01_2": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_01/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_picture_frame_01/2_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_01/2_arm.jpg",
+  "alpha": true
+ },
+ "D_hanging_picture_frame_02_0": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_02/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_picture_frame_02/0_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_02/0_arm.jpg",
+  "alpha": false
+ },
+ "D_hanging_picture_frame_02_1": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_02/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_picture_frame_02/1_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_02/1_arm.jpg",
+  "alpha": false
+ },
+ "D_hanging_picture_frame_02_2": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_02/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_picture_frame_02/2_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_02/2_arm.jpg",
+  "alpha": true
+ },
+ "D_hanging_picture_frame_03_0": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_03/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_picture_frame_03/0_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_03/0_arm.jpg",
+  "alpha": false
+ },
+ "D_hanging_picture_frame_03_1": {
+  "albedo": "Assets/Art/Decor/hanging_picture_frame_03/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/hanging_picture_frame_03/1_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_03/1_arm.jpg",
+  "alpha": false
+ },
+ "D_hanging_picture_frame_03_2": {
+  "normal": "Assets/Art/Decor/hanging_picture_frame_03/2_normal.jpg",
+  "arm": "Assets/Art/Decor/hanging_picture_frame_03/2_arm.jpg",
+  "alpha": false
+ },
+ "D_steel_frame_shelves_02_0": {
+  "albedo": "Assets/Art/Decor/steel_frame_shelves_02/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/steel_frame_shelves_02/0_normal.jpg",
+  "arm": "Assets/Art/Decor/steel_frame_shelves_02/0_arm.jpg",
+  "alpha": false
+ },
+ "D_steel_frame_shelves_03_0": {
+  "albedo": "Assets/Art/Decor/steel_frame_shelves_03/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/steel_frame_shelves_03/0_normal.jpg",
+  "arm": "Assets/Art/Decor/steel_frame_shelves_03/0_arm.jpg",
+  "alpha": false
+ },
+ "D_steel_frame_shelves_03_1": {
+  "albedo": "Assets/Art/Decor/steel_frame_shelves_03/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/steel_frame_shelves_03/1_normal.jpg",
+  "arm": "Assets/Art/Decor/steel_frame_shelves_03/1_arm.jpg",
+  "alpha": false
+ },
+ "D_wooden_display_shelves_01_0": {
+  "albedo": "Assets/Art/Decor/wooden_display_shelves_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/wooden_display_shelves_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/wooden_display_shelves_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_potted_plant_01_0": {
+  "albedo": "Assets/Art/Decor/potted_plant_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/potted_plant_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/potted_plant_01/0_arm.jpg",
+  "alpha": true
+ },
+ "D_potted_plant_01_1": {
+  "albedo": "Assets/Art/Decor/potted_plant_01/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/potted_plant_01/1_normal.jpg",
+  "arm": "Assets/Art/Decor/potted_plant_01/1_arm.jpg",
+  "alpha": false
+ },
+ "D_metal_trash_can_0": {
+  "albedo": "Assets/Art/Decor/metal_trash_can/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_trash_can/0_normal.jpg",
+  "arm": "Assets/Art/Decor/metal_trash_can/0_arm.jpg",
+  "alpha": false
+ },
+ "D_metal_trash_can_1": {
+  "albedo": "Assets/Art/Decor/metal_trash_can/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_trash_can/1_normal.jpg",
+  "arm": "Assets/Art/Decor/metal_trash_can/1_arm.jpg",
+  "alpha": false
+ },
+ "D_metal_trash_can_2": {
+  "albedo": "Assets/Art/Decor/metal_trash_can/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_trash_can/2_normal.jpg",
+  "arm": "Assets/Art/Decor/metal_trash_can/2_arm.jpg",
+  "alpha": false
+ },
+ "D_plastic_crate_02_0": {
+  "albedo": "Assets/Art/Decor/plastic_crate_02/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/plastic_crate_02/0_normal.jpg",
+  "arm": "Assets/Art/Decor/plastic_crate_02/0_arm.jpg",
+  "alpha": true
+ },
+ "D_television_02_0": {
+  "albedo": "Assets/Art/Decor/television_02/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/television_02/0_normal.jpg",
+  "arm": "Assets/Art/Decor/television_02/0_arm.jpg",
+  "alpha": false
+ },
+ "D_modern_ceiling_lamp_01_0": {
+  "albedo": "Assets/Art/Decor/modern_ceiling_lamp_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/modern_ceiling_lamp_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/modern_ceiling_lamp_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_modern_ceiling_lamp_01_1": {
+  "albedo": "Assets/Art/Decor/modern_ceiling_lamp_01/1_albedo.jpg",
+  "normal": "Assets/Art/Decor/modern_ceiling_lamp_01/1_normal.jpg",
+  "arm": "Assets/Art/Decor/modern_ceiling_lamp_01/1_arm.jpg",
+  "alpha": false
+ },
+ "D_modern_ceiling_lamp_01_2": {
+  "albedo": "Assets/Art/Decor/modern_ceiling_lamp_01/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/modern_ceiling_lamp_01/2_normal.jpg",
+  "arm": "Assets/Art/Decor/modern_ceiling_lamp_01/2_arm.jpg",
+  "alpha": false
+ },
+ "D_boombox_0": {
+  "albedo": "Assets/Art/Decor/boombox/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/boombox/0_normal.jpg",
+  "arm": "Assets/Art/Decor/boombox/0_arm.jpg",
+  "alpha": false
+ },
+ "D_boombox_1": {
+  "albedo": "Assets/Art/Decor/boombox/1_albedo.jpg",
+  "arm": "Assets/Art/Decor/boombox/1_arm.jpg",
+  "alpha": true
+ },
+ "D_boombox_2": {
+  "albedo": "Assets/Art/Decor/boombox/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/boombox/2_normal.jpg",
+  "arm": "Assets/Art/Decor/boombox/2_arm.jpg",
+  "alpha": false
+ },
+ "D_boombox_3": {
+  "albedo": "Assets/Art/Decor/boombox/3_albedo.jpg",
+  "arm": "Assets/Art/Decor/boombox/3_arm.jpg",
+  "alpha": true
+ },
+ "D_boombox_4": {
+  "albedo": "Assets/Art/Decor/boombox/4_albedo.jpg",
+  "normal": "Assets/Art/Decor/boombox/4_normal.jpg",
+  "arm": "Assets/Art/Decor/boombox/4_arm.jpg",
+  "alpha": false
+ },
+ "D_boombox_5": {
+  "albedo": "Assets/Art/Decor/boombox/5_albedo.jpg",
+  "arm": "Assets/Art/Decor/boombox/5_arm.jpg",
+  "alpha": true
+ },
+ "D_boombox_6": {
+  "albedo": "Assets/Art/Decor/boombox/6_albedo.jpg",
+  "normal": "Assets/Art/Decor/boombox/6_normal.jpg",
+  "arm": "Assets/Art/Decor/boombox/6_arm.jpg",
+  "alpha": false
+ },
+ "D_boombox_7": {
+  "albedo": "Assets/Art/Decor/boombox/7_albedo.jpg",
+  "arm": "Assets/Art/Decor/boombox/7_arm.jpg",
+  "alpha": true
+ },
+ "D_boombox_8": {
+  "albedo": "Assets/Art/Decor/boombox/8_albedo.jpg",
+  "normal": "Assets/Art/Decor/boombox/8_normal.jpg",
+  "arm": "Assets/Art/Decor/boombox/8_arm.jpg",
+  "alpha": false
+ },
+ "D_boombox_9": {
+  "albedo": "Assets/Art/Decor/boombox/9_albedo.jpg",
+  "arm": "Assets/Art/Decor/boombox/9_arm.jpg",
+  "alpha": true
+ },
+ "D_boombox_10": {
+  "albedo": "Assets/Art/Decor/boombox/10_albedo.jpg",
+  "normal": "Assets/Art/Decor/boombox/10_normal.jpg",
+  "arm": "Assets/Art/Decor/boombox/10_arm.jpg",
+  "alpha": false
+ },
+ "D_boombox_11": {
+  "albedo": "Assets/Art/Decor/boombox/11_albedo.jpg",
+  "arm": "Assets/Art/Decor/boombox/11_arm.jpg",
+  "alpha": true
+ },
+ "D_side_table_01_0": {
+  "albedo": "Assets/Art/Decor/side_table_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/side_table_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/side_table_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_metal_stool_02_0": {
+  "albedo": "Assets/Art/Decor/metal_stool_02/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/metal_stool_02/0_normal.jpg",
+  "arm": "Assets/Art/Decor/metal_stool_02/0_arm.jpg",
+  "alpha": false
+ },
+ "D_bench_vice_01_0": {
+  "albedo": "Assets/Art/Decor/bench_vice_01/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/bench_vice_01/0_normal.jpg",
+  "arm": "Assets/Art/Decor/bench_vice_01/0_arm.jpg",
+  "alpha": false
+ },
+ "D_classic_laptop_0": {
+  "albedo": "Assets/Art/Decor/classic_laptop/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/classic_laptop/0_normal.jpg",
+  "arm": "Assets/Art/Decor/classic_laptop/0_arm.jpg",
+  "alpha": false
+ },
+ "D_classic_laptop_1": {
+  "alpha": false
+ },
+ "D_classic_laptop_2": {
+  "albedo": "Assets/Art/Decor/classic_laptop/2_albedo.jpg",
+  "normal": "Assets/Art/Decor/classic_laptop/2_normal.jpg",
+  "arm": "Assets/Art/Decor/classic_laptop/2_arm.jpg",
+  "alpha": false
+ },
+ "D_classic_laptop_3": {
+  "alpha": false
+ },
+ "D_classic_laptop_4": {
+  "albedo": "Assets/Art/Decor/classic_laptop/4_albedo.jpg",
+  "normal": "Assets/Art/Decor/classic_laptop/4_normal.jpg",
+  "arm": "Assets/Art/Decor/classic_laptop/4_arm.jpg",
+  "alpha": false
+ },
+ "D_classic_laptop_5": {
+  "alpha": false
+ },
+ "D_classic_laptop_6": {
+  "albedo": "Assets/Art/Decor/classic_laptop/6_albedo.jpg",
+  "normal": "Assets/Art/Decor/classic_laptop/6_normal.jpg",
+  "arm": "Assets/Art/Decor/classic_laptop/6_arm.jpg",
+  "alpha": false
+ },
+ "D_classic_laptop_7": {
+  "alpha": false
+ },
+ "D_classic_laptop_8": {
+  "albedo": "Assets/Art/Decor/classic_laptop/8_albedo.jpg",
+  "normal": "Assets/Art/Decor/classic_laptop/8_normal.jpg",
+  "arm": "Assets/Art/Decor/classic_laptop/8_arm.jpg",
+  "alpha": false
+ },
+ "D_classic_laptop_9": {
+  "alpha": false
+ },
+ "D_classic_laptop_10": {
+  "albedo": "Assets/Art/Decor/classic_laptop/10_albedo.jpg",
+  "normal": "Assets/Art/Decor/classic_laptop/10_normal.jpg",
+  "arm": "Assets/Art/Decor/classic_laptop/10_arm.jpg",
+  "alpha": false
+ },
+ "D_classic_laptop_11": {
+  "alpha": false
+ },
+ "D_binder_notebook_0": {
+  "albedo": "Assets/Art/Decor/binder_notebook/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/binder_notebook/0_normal.jpg",
+  "arm": "Assets/Art/Decor/binder_notebook/0_arm.jpg",
+  "alpha": false
+ },
+ "D_clipboard_0": {
+  "albedo": "Assets/Art/Decor/clipboard/0_albedo.jpg",
+  "normal": "Assets/Art/Decor/clipboard/0_normal.jpg",
+  "arm": "Assets/Art/Decor/clipboard/0_arm.jpg",
+  "alpha": false
  }
 }

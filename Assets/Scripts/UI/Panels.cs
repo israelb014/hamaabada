@@ -120,10 +120,11 @@ namespace Hamaabada
     {
         public override void Build()
         {
-            var b = Frame("תפריט", new Vector2(560, 600));
+            var b = Frame("תפריט", new Vector2(560, App.I.Career != null && !App.I.Career.Free ? 690 : 600));
             UI.VList(b, 14, 0, TextAnchor.UpperCenter);
             float h = UI.Phone ? 80 : 76;
             UI.Btn(b, "המשך", () => UIRoot.I.Close(this), Theme.Teal, Theme.TextDark, 30, "play").Size(-1, h);
+            if (App.I.Career != null && !App.I.Career.Free) UI.Btn(b, "התקדמות והישגים", () => UIRoot.I.Open(new ProgressPanel()), Color.white, Theme.TextDark, 28, "chart").Size(-1, h);
             UI.Btn(b, "שמירה", () => { App.I.Career?.Save(); App.I.Toast(App.I.Career.Free ? "בהרכבה חופשית אין שמירה" : "המשחק נשמר"); }, Color.white, Theme.TextDark, 28, "save").Size(-1, h);
             UI.Btn(b, "הגדרות", () => UIRoot.I.Open(App.I.SettingsPanel), Color.white, Theme.TextDark, 28, "settings").Size(-1, h);
             UI.Btn(b, "תפריט ראשי", () => { UIRoot.I.CloseAll(); UIRoot.I.FadeThrough(() => App.I.ToMenu()); }, Color.white, Theme.TextDark, 28, "home").Size(-1, h);
@@ -621,16 +622,25 @@ namespace Hamaabada
     // ================================================================ lab upgrades
     public class UpgradesPanel : Panel
     {
-        RectTransform grid; Career C => App.I.Career;
+        RectTransform grid, tabs; Career C => App.I.Career;
+        public string group = "כלים";
         public override void Build()
         {
             var b = Frame("שדרוגים למעבדה", new Vector2(1400, 880));
-            grid = UI.Scroll(b, out var sr, true, new Vector2(400, 250), 16); ((RectTransform)sr.transform).Fill();
+            UI.VList(b, 12, 0, TextAnchor.UpperCenter);
+            tabs = UI.Row(b, UI.Phone ? 62 : 54, 10);
+            grid = UI.Scroll(b, out var sr, true, new Vector2(400, 250), 16); sr.Flex(-1, 1);
         }
         public override void Refresh()
         {
+            UI.Clear(tabs);
+            foreach (var g in new[] { "כלים", "מעבדה", "עיצוב" })
+            {
+                string gg = g; int own = Catalog.Upgrades.Count(u => u.group == g && C.Has(u.id)), all = Catalog.Upgrades.Count(u => u.group == g);
+                var t = UI.Tab(tabs, $"{g} ({own}/{all})", group == g, () => { group = gg; Refresh(); }, 24, null, true); t.Flex(1).Size(-1, UI.Phone ? 62 : 54); t.name = "group_" + (g == "כלים" ? "tools" : g == "מעבדה" ? "lab" : "decor");
+            }
             UI.Clear(grid);
-            foreach (var u in Catalog.Upgrades)
+            foreach (var u in Catalog.Upgrades.Where(u => u.group == group).OrderBy(u => u.level))
             {
                 var up = u; bool own = C.Has(u.id); bool locked = C.S.level < u.level && !C.Free;
                 var card = UI.Img(grid, own ? Theme.H("#DDF2EE") : Color.white, "round16", "card_" + u.id);
@@ -640,8 +650,109 @@ namespace Hamaabada
                 UI.Txt(top, u.name, 26, Theme.TextDark, TextAlignmentOptions.Right, true, "name").Flex().Size(-1, 60);
                 UI.Txt(card.transform, u.desc, 21, Theme.MutedDark, TextAlignmentOptions.TopRight).Flex(-1, 1);
                 string label = own ? "נרכש" : locked ? $"נפתח ברמה {u.level}" : $"קנה ב-{UI.Money(u.price)}";
-                var b = UI.Btn(card.transform, label, () => { if (!own && C.BuyUpgrade(up)) { Sound.Play("coin"); App.I.Lab.Apply(); App.I.Hud.BuildTools(); App.I.Hud.Refresh(); Refresh(); } }, own ? Theme.Green : locked ? Theme.H("#C9C5BC") : Theme.TextDark, own ? Theme.TextDark : Color.white, 24, locked ? "lock" : own ? "check" : null);
+                var b = UI.Btn(card.transform, label, () => { if (!own && !locked && C.BuyUpgrade(up)) { Sound.Play("coin"); App.I.Lab.Apply(); App.I.Hud.BuildTools(); App.I.Hud.Refresh(); Refresh(); } }, own ? Theme.Green : locked ? Theme.H("#C9C5BC") : Theme.TextDark, own || locked ? Theme.TextDark : Color.white, 24, own ? "check" : locked ? "lock" : null);
                 b.Size(-1, UI.Phone ? 60 : 54); b.name = "buy";
+            }
+        }
+    }
+
+    // ================================================================ progress: achievements, statistics, level map
+    public class ProgressPanel : Panel
+    {
+        RectTransform tabs, body; public int tab; Career C => App.I.Career;
+        public override void Build()
+        {
+            var b = Frame("התקדמות", new Vector2(1400, 880));
+            UI.VList(b, 12, 0, TextAnchor.UpperCenter);
+            tabs = UI.Row(b, UI.Phone ? 62 : 54, 10);
+            body = UI.Rect("body", b); body.Flex(-1, 1);
+        }
+        public override void Refresh()
+        {
+            UI.Clear(tabs); UI.Clear(body);
+            int done = Achievements.All.Count(a => C.S.achievements.Contains(a.id));
+            string[] names = { $"הישגים ({done}/{Achievements.All.Count})", "סטטיסטיקות", $"רמות ({C.S.level}/{Career.MaxLevel})" };
+            for (int i = 0; i < 3; i++) { int k = i; var t = UI.Tab(tabs, names[i], tab == i, () => { tab = k; Refresh(); }, 24, null, true); t.Flex(1).Size(-1, UI.Phone ? 62 : 54); t.name = "tab" + i; }
+            if (tab == 0) BuildAchievements(); else if (tab == 1) BuildStats(); else BuildLevels();
+        }
+
+        void BuildAchievements()
+        {
+            var grid = UI.Scroll(body, out var sr, true, new Vector2(430, 150), 14); ((RectTransform)sr.transform).Fill();
+            foreach (var a in Achievements.All.OrderBy(a => C.S.achievements.Contains(a.id) ? 0 : 1))
+            {
+                bool got = C.S.achievements.Contains(a.id); var (cur, goal) = a.progress(C.S);
+                var card = UI.Img(grid, got ? Theme.H("#DDF2EE") : Color.white, "round16", "ach_" + a.id);
+                var h = UI.HList(card.transform, 14, 0, TextAnchor.MiddleRight); h.padding = new RectOffset(16, 16, 12, 12); h.childForceExpandHeight = true;
+                var ic = UI.Img(card.transform, got ? Theme.Navy : Theme.H("#C9C5BC"), "circle"); ic.Size(64, 64); ic.preserveAspect = true;
+                UI.Icon(ic.transform, got ? a.icon : "lock", got ? Theme.Gold : Color.white, 34).Free().rectTransform.At(new Vector2(.5f, .5f), Vector2.zero, new Vector2(34, 34));
+                var col = UI.Col(card.transform, -1, 4); col.Flex(1);
+                UI.Txt(col, a.name, 24, Theme.TextDark, TextAlignmentOptions.Right, true, "name", true, true).Size(-1, 32);
+                UI.Txt(col, a.desc, 19, Theme.MutedDark, TextAlignmentOptions.TopRight, false, "desc", true).Size(-1, 46);
+                var row = UI.Row(col, 22, 10);
+                UI.Txt(row, got ? "הושג" : $"{cur:N0}/{goal:N0}", 18, got ? Theme.TealDim : Theme.MutedDark, TextAlignmentOptions.Right, true, "count", true, true).Size(110, 22);
+                var fill = UI.Bar(row, Theme.H("#D8D4CB"), got ? Theme.Teal : Theme.Orange, 10); fill.transform.parent.GetComponent<Image>().Flex(1);
+                fill.fillAmount = got ? 1 : goal > 0 ? Mathf.Clamp01(cur / (float)goal) : 0;
+            }
+        }
+
+        void BuildStats()
+        {
+            var S = C.S;
+            var list = UI.Scroll(body, out var sr, true, new Vector2(660, 62), 10); ((RectTransform)sr.transform).Fill();
+            void Line(string label, string value)
+            {
+                var card = UI.Img(list, Color.white, "round16", "stat");
+                var h = UI.HList(card.transform, 12, 0, TextAnchor.MiddleRight); h.padding = new RectOffset(20, 20, 6, 6); h.childForceExpandHeight = true;
+                UI.Txt(card.transform, label, 23, Theme.TextDark, TextAlignmentOptions.Right, false, "label", true, true).Flex(1);
+                UI.Txt(card.transform, value, 25, Theme.TealDim, TextAlignmentOptions.Left, true, "value", true, true).Size(230, -1);
+            }
+            int min = Mathf.RoundToInt(S.played / 60f);
+            Line("ימים במעבדה", S.day.ToString("N0"));
+            Line("זמן משחק", min >= 60 ? $"{min / 60} שעות ו-{min % 60} דקות" : $"{min} דקות");
+            Line("עבודות שהושלמו", S.jobsDone.ToString("N0"));
+            Line("דירוג ממוצע", S.jobsDone > 0 ? $"{S.starsSum / (float)S.jobsDone:0.0} כוכבים" : "אין עדיין");
+            Line("עבודות מושלמות", S.Stat("perfect").ToString("N0"));
+            Line("רצף מושלם הכי ארוך", S.Stat("streak").ToString("N0"));
+            Line("סך כל ההכנסות", UI.Money(S.Stat("earned")));
+            Line("סך כל ההוצאות", UI.Money(S.Stat("spent")));
+            Line("שיא הכסף בקופה", UI.Money(S.Stat("max_money")));
+            Line("טיפים שהתקבלו", $"{S.Stat("tips"):N0} ({UI.Money(S.Stat("tip_money"))})");
+            Line("מחשבים נייחים", S.Stat("jobs_Desktop").ToString("N0"));
+            Line("מחשבים ניידים", S.Stat("jobs_Laptop").ToString("N0"));
+            Line("קונסולות", S.Stat("jobs_Console").ToString("N0"));
+            Line("בקרים", S.Stat("jobs_Controller").ToString("N0"));
+            Line("טלפונים", S.Stat("jobs_Phone").ToString("N0"));
+            Line("סוגי עבודות שונים", $"{S.stats.Count(x => x.key.StartsWith("kind_"))}/{Jobs.Kinds.Count}");
+            Line("מחשבים שהורכבו ללקוחות", S.Stat("builds").ToString("N0"));
+            Line("תקלות נסתרות שאותרו", S.Stat("diagnosed").ToString("N0"));
+            Line("ברגים שהוברגו ושוחררו", S.Stat("screws").ToString("N0"));
+            Line("חלקים שהותקנו", S.Stat("installed").ToString("N0"));
+            Line("חלקים שנקנו", S.Stat("bought").ToString("N0"));
+            Line("חלקים שנמכרו", S.Stat("sold").ToString("N0"));
+            Line("מדידות ובדיקות", S.Stat("measured").ToString("N0"));
+            Line("לקוחות שונים", $"{S.customers.Count}/{Jobs.Customers.Count}");
+            Line("לקוחות קבועים", S.customers.Count(c => c.jobs >= 3).ToString("N0"));
+            Line("עבודות דחופות בזמן", S.Stat("rush").ToString("N0"));
+            Line("העבודה המהירה ביותר", S.Stat("fastest") > 0 ? $"{S.Stat("fastest") / 60}:{S.Stat("fastest") % 60:00} דקות" : "אין עדיין");
+            Line("קצרים חשמליים", S.Stat("shorts").ToString("N0"));
+        }
+
+        void BuildLevels()
+        {
+            var list = UI.Scroll(body, out var sr, false, default, 10); ((RectTransform)sr.transform).Fill();
+            for (int lvl = 1; lvl <= Career.MaxLevel; lvl++)
+            {
+                bool reached = C.S.level >= lvl, next = C.S.level + 1 == lvl;
+                var what = Career.Unlocks(lvl);
+                if (lvl == 1) what.Insert(0, "מחשבים נייחים, מדחס אוויר ועשר העבודות הראשונות");
+                var card = UI.Img(list, reached ? Theme.H("#DDF2EE") : Color.white, "round16", "level_" + lvl);
+                var h = UI.HList(card.transform, 16, 0, TextAnchor.MiddleRight); h.padding = new RectOffset(18, 18, 10, 10); h.childForceExpandHeight = true;
+                var ic = UI.Img(card.transform, reached ? Theme.Teal : next ? Theme.Orange : Theme.H("#C9C5BC"), "circle"); ic.Size(58, 58); ic.preserveAspect = true;
+                UI.Txt(ic.transform, lvl.ToString(), 26, reached || next ? Theme.TextDark : Color.white, TextAlignmentOptions.Center, true, "n", true, true).Free().rectTransform.Fill();
+                UI.Txt(card.transform, what.Count > 0 ? string.Join(" · ", what) : "עוד ניסיון ותשלום גבוה יותר על כל עבודה", 21, reached ? Theme.TextDark : Theme.MutedDark, TextAlignmentOptions.Right, false, "what", true).Flex(1);
+                if (next) UI.Txt(card.transform, $"עוד {Mathf.Max(0, Career.XpFor(C.S.level) - C.S.xp):N0} נק'", 20, Theme.Orange, TextAlignmentOptions.Left, true, "left", true, true).Size(150, -1);
+                card.Size(-1, UI.Phone ? 92 : 84);
             }
         }
     }

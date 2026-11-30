@@ -38,6 +38,7 @@ namespace Hamaabada
         public List<PasteState> paste = new();
         public float dust;
         public bool os = true, virus, battConnected = true, flipped;
+        public string backupDrive;   // uid of the drive whose data was backed up (single-drive devices)
         public bool bios = true, drivers = true, cloned;   // BIOS settings valid, drivers installed, data cloned to a new drive
         public int ocCpu, ocGpu, skinCase;
         public DeviceDef D => Catalog.Devices[def];
@@ -95,7 +96,7 @@ namespace Hamaabada
         public List<string> hintsSeen = new();
         public List<CustomerMemo> customers = new();
         public List<StatEntry> stats = new();
-        public string[] bench = new string[2];
+        public string[] bench = new string[3];
         public float played;
         public string savedAt;
         public List<int> incomeLog = new();

@@ -214,6 +214,7 @@ namespace Hamaabada
                     else App.I.Toast("לחץ על המעבד או על השבב (אחרי שמוציאים את הקירור)");
                     return;
                 case Tool.Meter: w.Measure(p); return;
+                case Tool.Scope: w.Scope(p); return;
                 case Tool.Air: case Tool.Heat: case Tool.Solder:
                     App.I.Toast("החזק את הלחיצה על החלק כדי להשתמש בכלי");
                     return;
@@ -251,6 +252,7 @@ namespace Hamaabada
                     string act = w.tool switch
                     {
                         Tool.Meter => "לחץ למדידה",
+                        Tool.Scope => "לחץ לבדיקה במיקרוסקופ",
                         Tool.Heat => s.fasten == "heat" && st.fastened ? "החזק לחימום" : "",
                         Tool.Solder => s.fasten == "solder" ? (st.fastened ? "החזק לשחרור ההלחמה" : "החזק להלחמה") : "",
                         Tool.Paste or Tool.Cleaner => p.id == "cpu" ? "לחץ על המעבד" : "",

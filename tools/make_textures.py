@@ -475,6 +475,28 @@ def lived_in():
             d.ellipse([w - 130, 230 + i * 120, w - 70, 290 + i * 120], fill=(22, 133, 124)); d.text((w - 100, 240 + i * 120), str(i + 1), font=font(40), fill=(255, 255, 255), anchor="ma")
             d.text((w - 160, 232 + i * 120), heb(t), font=font(52, False), fill=(24, 33, 47), anchor="ra")
     poster("poster_safety", (900, 760), (250, 248, 240), safety)
+    def cert(title, sub, seal):
+        def draw(d, sz):
+            w, h = sz
+            d.rectangle([12, 12, w - 12, h - 12], outline=(176, 141, 60), width=10); d.rectangle([34, 34, w - 34, h - 34], outline=(176, 141, 60), width=3)
+            d.text((w / 2, 70), heb("תעודת הסמכה"), font=font(64), fill=(24, 33, 47), anchor="ma")
+            d.text((w / 2, 180), heb(title), font=font(48), fill=(22, 133, 124), anchor="ma")
+            d.text((w / 2, 262), heb(sub), font=font(32, False), fill=(94, 107, 124), anchor="ma")
+            d.line([(140, 370), (w - 140, 370)], fill=(200, 196, 186), width=3)
+            d.ellipse([w / 2 - 50, 392, w / 2 + 50, 492], fill=seal, outline=(120, 40, 34), width=4)
+            d.ellipse([w / 2 - 30, 412, w / 2 + 30, 472], outline=(255, 235, 200), width=4)
+        return draw
+    poster("cert_tech", (700, 520), (250, 247, 238), cert("טכנאי מחשבים מוסמך", "הוענקה למעבדה ברמלה", (196, 60, 50)))
+    poster("cert_phone", (700, 520), (250, 247, 238), cert("מעבדת סלולר מורשית", "תיקון מסכים, סוללות ושקעים", (40, 110, 190)))
+    poster("cert_best", (700, 520), (250, 247, 238), cert("המעבדה המומלצת בשפלה", "לפי דירוג הלקוחות", (220, 160, 40)))
+    def sign(text, bg, fg):
+        def draw(d, sz):
+            w, h = sz
+            d.rounded_rectangle([8, 8, w - 8, h - 8], 26, outline=fg, width=8)
+            d.text((w / 2, h / 2), heb(text), font=font(int(h * .5)), fill=fg, anchor="mm")
+        return draw
+    poster("sign_store", (600, 220), (40, 44, 52), sign("מחסן", (40, 44, 52), (235, 235, 235)))
+    poster("sign_reception", (1500, 500), (22, 133, 124), sign("קבלת לקוחות", (22, 133, 124), (255, 255, 255)))
     boxes = [("box_gpu", (16, 20, 26), "NVIDRA", "RTZ 4070", (120, 220, 110)), ("box_cpu", (20, 70, 160), "intol", "KORE i5", (255, 255, 255)), ("box_ram", (30, 30, 34), "CORSIAR", "DDR5 32GB", (255, 190, 60)),
              ("box_ssd", (235, 235, 238), "SUMSANG", "990 PRO 1TB", (30, 30, 34)), ("box_amb", (200, 50, 40), "AMB", "RAIZEN 7", (255, 255, 255)), ("box_psu", (250, 200, 40), "SEASONIX", "750W GOLD", (30, 30, 34))]
     for name, bg, a, b, fg in boxes:

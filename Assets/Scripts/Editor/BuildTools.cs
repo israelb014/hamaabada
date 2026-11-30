@@ -285,9 +285,11 @@ namespace Hamaabada.EditorTools
             Mat("M_DarkWood", Color.white, 0, .55f, "dark_wood", 2);
             Mat("M_Window", Color.black, 0, .3f, emit: Color.white * 1.5f, albedo: File.Exists("Assets/Art/Gen/window_day.png") ? "Assets/Art/Gen/window_day.png" : "Assets/Art/Gen/window_night.png");
             Mat("M_PasteBlob", C(.82f, .83f, .85f), .2f, .6f);
-            foreach (var n in new[] { "poster_prices", "poster_gpu", "poster_safety", "box_gpu", "box_cpu", "box_ram", "box_ssd", "box_amb", "box_psu" })
+            foreach (var n in new[] { "poster_prices", "poster_gpu", "poster_safety", "box_gpu", "box_cpu", "box_ram", "box_ssd", "box_amb", "box_psu", "cert_tech", "cert_phone", "cert_best", "sign_store", "sign_reception" })
                 Mat("M_" + n, Color.white, 0, n.StartsWith("box") ? .35f : .15f, albedo: "Assets/Art/Gen/" + n + ".png");
             Mat("M_Rug", C(.3f, .36f, .42f), 0, .05f, "fabric", 1.5f, bump: .25f);
+            Mat("M_LedTeal", C(.1f, .9f, .8f), 0, .3f, emit: C(.4f, 2.6f, 2.3f));
+            Mat("M_LedPink", C(.95f, .25f, .6f), 0, .3f, emit: C(2.6f, .5f, 1.6f));
             Mat("M_Whiteboard", C(.96f, .96f, .97f), 0, .7f);
             Mat("M_Neon", Color.white, 0, .2f, emit: C(.5f, 1.5f, 1.35f), mode: Mode.Fade, albedo: "Assets/Art/Gen/neon.png").SetTexture("_EmissionMap", Tex("Assets/Art/Gen/neon.png"));
             {   // soft additive-free particle for dust puffs, solder smoke and sparks

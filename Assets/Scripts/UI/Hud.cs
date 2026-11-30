@@ -136,7 +136,7 @@ namespace Hamaabada
         static readonly (Tool t, string icon, string name, string need)[] tools =
         {
             (Tool.Hand, "hand", "יד ומברג", null), (Tool.Air, "air", "ניקוי אבק", null), (Tool.Paste, "paste", "משחה תרמית", null), (Tool.Cleaner, "trash", "ניקוי משחה", null),
-            (Tool.Heat, "heat", "אקדח חום", "heatgun"), (Tool.Solder, "solder", "מלחם", null), (Tool.Meter, "meter", "מולטימטר", "meter"), (Tool.Thermal, "camera", "מצלמה תרמית", "thermal")
+            (Tool.Heat, "heat", "אקדח חום", "heatgun"), (Tool.Solder, "solder", "מלחם", null), (Tool.Meter, "meter", "מולטימטר", "meter"), (Tool.Thermal, "camera", "מצלמה תרמית", "thermal"), (Tool.Scope, "zoom", "מיקרוסקופ", "magnifier")
         };
 
         public void BuildTools()
