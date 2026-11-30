@@ -408,7 +408,6 @@ namespace Hamaabada
             if (!View || !Dev.D.flips || Busy) return;
             if (!CheckPowerOff()) return;
             if (Dev.D.cat == Cat.Phone && Dev.S("screen").opened) { Refuse("סגור קודם את המסך הפתוח"); return; }
-            if (Dev.D.cat == Cat.Laptop && Dev.Door("door_bottom").open && Dev.flipped) { Refuse("קודם מחזירים את המכסה התחתון"); return; }
             View.Flip(!Dev.flipped); Sound.Play("flip"); Haptics.Medium();
             Forget(); Note("flip");
             Changed?.Invoke();
@@ -555,7 +554,7 @@ namespace Hamaabada
             // what the player learns from this boot
             if (r.faultySlot != null)
             {
-                bool obvious = Dev.D.cat != Cat.Desktop ? (r.faultySlot is "screen" or "battery" && Dev.D.cat == Cat.Phone) || Dev.D.cat == Cat.Controller : r.beeps == 3;
+                bool obvious = !r.powers || Dev.D.cat != Cat.Desktop || r.beeps > 0 || C.Has("post");
                 if (obvious) See(r.faultySlot);
             }
             if (Dev.D.cat == Cat.Desktop && r.powers && Rules.DoorsOpen(Dev, Side.Any))

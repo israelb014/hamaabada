@@ -194,6 +194,10 @@ def phone(name, frame_mat, corner):
     empty("slot_camera", (-0.022, Y / 2 - 0.02, 0.0019), root)
     empty("slot_screen", (0, 0, Z), root)
     empty("slot_back", (0, 0, 0.0), root)
+    empty("slot_shield", (0.004, 0.036, 0.0046), root)
+    empty("conn_lcd_board", (0.02, 0.046, 0.0036), root)
+    empty("conn_cam_board", (-0.014, 0.05, 0.0036), root)
+    empty("conn_port_board", (0, 0.016, 0.0034), root)
     export(name, root)
 
 def phone_parts():

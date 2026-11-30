@@ -17,7 +17,15 @@ namespace Hamaabada
         // the room the camera may move in (world space); the back limit is the pegboard behind the benches
         static readonly Vector3 roomMin = new(-3.7f, .2f, -3.8f), roomMax = new(3.7f, 2.7f, 1.12f);
 
-        void Awake() { I = this; cam = GetComponent<Camera>(); curTarget = target; cYaw = yaw; cPitch = pitch; cDist = dist; }
+        Light work;
+
+        void Awake()
+        {
+            I = this; cam = GetComponent<Camera>(); curTarget = target; cYaw = yaw; cPitch = pitch; cDist = dist;
+            // a soft work light that travels with the camera, so the inside of a case is never a black hole
+            var g = new GameObject("WorkLight"); g.transform.SetParent(transform, false); g.transform.localPosition = new Vector3(.12f, .1f, 0);
+            work = g.AddComponent<Light>(); work.type = LightType.Point; work.range = 2.2f; work.intensity = 0; work.shadows = LightShadows.None; work.color = new Color(1f, .98f, .95f);
+        }
 
         /// The default view of a bench.
         public void Home(Vector3 centre, float d, float benchY, bool snap)
@@ -74,6 +82,7 @@ namespace Hamaabada
         void LateUpdate()
         {
             float k = 1 - Mathf.Exp(-Time.unscaledDeltaTime * 8);
+            work.intensity = Mathf.Lerp(work.intensity, menu ? 0 : Mathf.Lerp(.9f, .35f, Mathf.InverseLerp(.2f, 1.2f, cDist)), k);
             if (menu)
             {
                 if (frozen) return;

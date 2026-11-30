@@ -110,26 +110,38 @@ namespace Hamaabada
 
         readonly Dictionary<string, Transform> doorHome = new();
 
-        /// Where a removed panel waits, in the device frame: the PC glass lies flat on the mat to the left, the front panel in
-        /// front of the case, and the flat covers of the other devices beside them, outer side up.
+        /// Where a removed panel waits, in the device frame: laid flat with its outer face up. The PC glass goes on the mat to
+        /// the left, the front panel in front of the case, the covers of the other devices beside them.
         (Vector3, Quaternion) RestPose(DoorDef door, Transform t)
         {
             var ob = BoundsOfSelf(t);
-            Quaternion rot; Vector3 centre;
-            if (State.D.cat == Cat.Desktop && door.obj == "door_front") { rot = Quaternion.Euler(0, 0, 90); centre = new Vector3(0, 0, LocalBounds.min.z - ob.extents.z - .05f); }
-            else if (State.D.cat == Cat.Desktop) { rot = Quaternion.Euler(90, 0, 0); centre = new Vector3(LocalBounds.min.x - ob.extents.x - .07f, 0, LocalBounds.center.z - .03f); }
-            else if (State.D.cat == Cat.Laptop) { rot = Quaternion.Euler(0, 0, 180); centre = new Vector3(LocalBounds.min.x - ob.extents.x - .03f, 0, 0); }
-            else { rot = Quaternion.identity; centre = new Vector3(LocalBounds.min.x - ob.extents.x - .03f, 0, 0); }
-            // half height of the panel once it is turned
-            var e = ob.extents; var up = Quaternion.Inverse(rot) * Vector3.up;
-            centre.y = Mathf.Abs(up.x) * e.x + Mathf.Abs(up.y) * e.y + Mathf.Abs(up.z) * e.z + .002f;
+            var home = doorHome[door.obj]; var bp = basePos[t];
+            Quaternion hr = Quaternion.Inverse(transform.rotation) * home.rotation * bp.rot;
+            Vector3 hp = transform.InverseTransformPoint(home.TransformPoint(bp.pos + bp.rot * ob.center));
+            // the panel's thin axis, pointing away from the middle of the device, is its outer face
+            var e = ob.extents; int thin = e.x <= e.y && e.x <= e.z ? 0 : e.y <= e.z ? 1 : 2;
+            Vector3 axis = Vector3.zero; axis[thin] = 1;
+            Vector3 dir = hr * axis; if (Vector3.Dot(dir, hp - LocalBounds.center) < 0) dir = -dir;
+            Quaternion rot = Quaternion.FromToRotation(dir, Vector3.up) * hr;
+            // size of the panel once it lies down
+            Vector3 re = Vector3.zero;
+            for (int i = 0; i < 3; i++) { Vector3 ax = Vector3.zero; ax[i] = 1; var w = rot * ax; re += new Vector3(Mathf.Abs(w.x), Mathf.Abs(w.y), Mathf.Abs(w.z)) * e[i]; }
+            Vector3 centre;
+            if (State.D.cat == Cat.Desktop && door.obj == "door_front")
+            {
+                if (re.z > re.x) { rot = Quaternion.Euler(0, 90, 0) * rot; (re.x, re.z) = (re.z, re.x); }
+                centre = new Vector3(LocalBounds.center.x, re.y + .002f, LocalBounds.min.z - re.z - .04f);
+            }
+            else centre = new Vector3(LocalBounds.min.x - re.x - (State.D.cat == Cat.Desktop ? .06f : .03f), re.y + .002f, LocalBounds.center.z - (State.D.cat == Cat.Desktop ? .03f : 0));
             return (centre - rot * ob.center, rot);
         }
 
         // ------------------------------------------------------------ parts
         public Transform Anchor(SlotDef s)
         {
+            if (s == null || !Body) return null;
             Transform host = s.parent != null && parts.TryGetValue(s.parent, out var p) && p ? p.transform : Body;
+            if (!host || (s.parent != null && host == Body)) return null;
             var a = ModelLib.Find(host, s.anchor);
             if (!a) a = FallbackAnchor(s);
             return a;
@@ -145,7 +157,7 @@ namespace Hamaabada
                 "psu" when State.D.cat == Cat.Console => At("slot_fan", new Vector3(-.14f, -.028f, .02f)),
                 "drive" => At("slot_fan", new Vector3(-.02f, -.026f, .085f)),
                 "battery" when State.D.cat == Cat.Controller => new Vector3(0, .0175f, -.022f),
-                "shield" => At("slot_camera", new Vector3(-.022f, .0022f, -.028f)),
+                "shield" => At("slot_battery", new Vector3(0, .003f, .05f)),
                 "speaker" => At("slot_port", new Vector3(.024f, 0, .008f)),
                 "vib" => At("slot_port", new Vector3(-.026f, 0, .012f)),
                 _ => Vector3.zero
@@ -646,9 +658,11 @@ namespace Hamaabada
 
         // ------------------------------------------------------------ dust
         readonly List<Renderer> dustR = new();
+        Material dustInst;
         void ApplyDust()
         {
             dustMat ??= Mat("M_Dust");
+            if (!dustInst) dustInst = new Material(dustMat);
             dustR.Clear();
             if (State.dust < .02f) return;
             foreach (var r in Root.GetComponentsInChildren<MeshRenderer>())
@@ -658,7 +672,7 @@ namespace Hamaabada
                 var g = new GameObject("dyn_dust"); g.transform.SetParent(r.transform, false);
                 g.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                 var dr = g.AddComponent<MeshRenderer>();
-                dr.sharedMaterials = Enumerable.Repeat(dustMat, mf.sharedMesh.subMeshCount).ToArray();
+                dr.sharedMaterials = Enumerable.Repeat(dustInst, mf.sharedMesh.subMeshCount).ToArray();
                 dr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 dustR.Add(dr);
             }
@@ -668,12 +682,8 @@ namespace Hamaabada
         public void UpdateDust()
         {
             float a = Mathf.Clamp01(State.dust * .42f);
-            foreach (var r in dustR)
-            {
-                if (!r) continue;
-                r.enabled = a > .03f;
-                r.GetPropertyBlock(mpb); mpb.SetColor("_BaseColor", new Color(.74f, .72f, .68f, a)); r.SetPropertyBlock(mpb);
-            }
+            if (dustInst) dustInst.SetColor("_BaseColor", new Color(.66f, .65f, .63f, a));
+            foreach (var r in dustR) if (r) r.enabled = a > .03f;
         }
 
         // ------------------------------------------------------------ power, fans, RGB, screens
@@ -841,7 +851,7 @@ namespace Hamaabada
                 case StepKind.Cable: return connTs.TryGetValue(a.id, out var p) && p ? p.gameObject : null;
                 case StepKind.Remove: case StepKind.Measure: return parts.TryGetValue(a.slot ?? "", out var g) ? g : null;
                 case StepKind.HoldTool: return a.slot != null && parts.TryGetValue(a.slot, out var h) ? h : Body.gameObject;
-                case StepKind.Install: return Ghost(a.slot) ?? (Anchor(State.D.Slot(a.slot))?.gameObject);
+                case StepKind.Install: { var gh = Ghost(a.slot); if (gh) return gh; var an = Anchor(State.D.Slot(a.slot)); return an ? an.gameObject : null; }
                 case StepKind.PasteApply: case StepKind.PasteClean: { var q = extras.FirstOrDefault(e => e && e.name == "dyn_paste_" + a.slot); return q ? q : parts.TryGetValue("cpu", out var cpu) ? cpu : null; }
             }
             return null;

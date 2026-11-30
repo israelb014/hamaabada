@@ -80,13 +80,19 @@ namespace Hamaabada
         {
             var st = d.S(s.id);
             if (st.part == null) return null;
+            // the battery comes first, before the device is turned to reach the part
+            if (s.needsBatteryOut || Rules.Live(d, s)) { var b = BatteryOff(d); if (b != null) return b; }
             var a = Access(d, s); if (a != null) return a;
             if (d.D.cat == Cat.Phone && s.id != "screen" && s.side == Side.Front) { var o = OpenScreen(d); if (o != null) return o; }
-            if (s.needsBatteryOut || Rules.Live(d, s)) { var b = BatteryOff(d); if (b != null) return b; }
             foreach (var b in Rules.Blockers(d, s)) { var r = RemoveSteps(d, b); return r ?? Named(S(StepKind.Remove, $"הוצא את ה{b.label} (לחץ עליו)", b.id), d, b); }
             if (s.cover != null && s.coverBack && st.coverOn) return CoverOff(d, s);
             var cb = Rules.CableBlockers(d, s);
-            if (cb.Count > 0) return Named(S(StepKind.Cable, $"נתק את {cb[0].label}: לחץ על התקע המסומן", s.id, cb[0].id), d, s);
+            if (cb.Count > 0)
+            {
+                if (d.D.cat == Cat.Phone && cb[0].id is "batt" or "lcd" or "camflex" && d.Part("shield") != null)
+                { var sh = d.D.Slot("shield"); return RemoveSteps(d, sh) ?? Named(S(StepKind.Remove, "הוצא את לוחית המגן שמכסה את המחברים (לחץ עליה)", "shield"), d, sh); }
+                return Named(S(StepKind.Cable, $"נתק את {cb[0].label}: לחץ על התקע המסומן", s.id, cb[0].id), d, s);
+            }
             int i = System.Array.FindIndex(st.screws, x => x);
             if (i >= 0) return Named(S(StepKind.Screw, $"שחרר את הברגים של ה{s.label}: לחץ על הבורג המסומן (נשארו {st.ScrewsIn})", s.id, null, i), d, s);
             if (s.latch != null && st.latch)
@@ -113,10 +119,10 @@ namespace Hamaabada
             var st = d.S(s.id);
             if (st.part == null)
             {
+                if (s.needsBatteryOut) { var b = BatteryOff(d); if (b != null) return b; }
                 var a = Access(d, s); if (a != null) return a;
                 if (s.parent != null && d.Part(s.parent) == null) return InstallSteps(d, d.D.Slot(s.parent), have);
                 if (d.D.cat == Cat.Phone && s.id != "screen" && s.side == Side.Front) { var o = OpenScreen(d); if (o != null) return o; }
-                if (s.needsBatteryOut) { var b = BatteryOff(d); if (b != null) return b; }
                 foreach (var b in Rules.Blockers(d, s).Where(b => b.id != "mb")) { var r = RemoveSteps(d, b); return r ?? Named(S(StepKind.Remove, $"הוצא קודם את ה{b.label} (לחץ עליו)", b.id), d, b); }
                 if (s.cover != null && st.coverOn) return CoverOff(d, s);
                 if (s.latch is "lever" or "clips" && st.latch)
@@ -137,7 +143,7 @@ namespace Hamaabada
         {
             "cpu" => "פתח את המלאי וגרור את המעבד לתושבת. המשולש המוזהב בפינה מתיישר עם המשולש שעל התושבת",
             "ram" => $"פתח את המלאי וגרור מקל זיכרון לחריץ המסומן, עד שהתפסים נסגרים בקליק",
-            "mb" => "פתח את המלאי וגרור את לוח האם אל העמודונים שבמארז",
+            "mb" => "פתח את המלאי וגרור את לוח האם אל העמודונים שבמארז. הלוח חייב להתאים לתושבת המעבד ולסוג הזיכרון",
             "cooler" => "פתח את המלאי וגרור את הקירור אל המעבד",
             "gpu" => "פתח את המלאי וגרור את כרטיס המסך לחריץ ה-PCIe הארוך",
             "m2" => "פתח את המלאי וגרור את כונן ה-M.2 לחריץ שלו",
@@ -290,8 +296,8 @@ namespace Hamaabada
                     {
                         var off = Off(); if (off != null) return off;
                         var slots = D.slots.Where(s => s.type is "ram" or "laptop_ram").ToList();
-                        var free = slots.FirstOrDefault(s => d.Part(s.id) == null);
-                        var unfinished = slots.Select(s => Fasten(d, s)).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished;
+                        var free = slots.Where(s => d.Part(s.id) == null).OrderByDescending(s => s.blockedBy.Length).FirstOrDefault();
+                        if (free == null) { var unfinished = slots.Select(s => Fasten(d, s)).FirstOrDefault(x => x != null); if (unfinished != null) return unfinished; }
                         if (free == null) { var small = slots.OrderBy(s => d.Part(s.id).D.gb).First(); return RemoveSteps(d, small) ?? Named(S(StepKind.Remove, $"כל החריצים תפוסים: הוצא את המקל הקטן ({d.Part(small.id).D.gb}GB) והחלף בגדול יותר", small.id), d, small); }
                         var st = InstallSteps(d, free, Have);
                         if (st != null && st.kind is StepKind.Install or StepKind.Shop) st.text = $"צריך לפחות {p[1]}GB זיכרון (כרגע {Rules.RamGb(d)}GB). " + st.text;
@@ -428,7 +434,24 @@ namespace Hamaabada
                 if (!poweredOnce) return S(StepKind.Power, "הדלק את המכשיר (כפתור ההפעלה) כדי לראות מה קורה").T("אבחון", "קודם מבינים מה התקלה, ורק אז מחליפים חלקים.");
                 return DiagnoseHidden(save, j, d, hidden, lastBoot, powered);
             }
-            // everything fixed: put it back together
+            // everything fixed: the customer's own working parts go back where they were
+            var missing = new List<SlotDef>();
+            foreach (var orig in j.original)
+            {
+                var kv = orig.Split('=');
+                var sd = D.Slot(kv[0]); if (sd == null || !sd.optional || d.Part(kv[0]) != null) continue;
+                if (save.inventory.Any(x => x.uid == kv[1] && !x.broken)) missing.Add(sd);
+            }
+            // a part that would block another one waiting to go back is fitted after it (the M.2 drive before the graphics card)
+            var next = missing.FirstOrDefault(m => !missing.Any(o => o != m && o.blockedBy.Contains(m.id)));
+            if (next != null)
+            {
+                if (powered) return S(StepKind.PowerOff, "כבה את המכשיר לפני שמחזירים חלקים").T(D.name);
+                // the board is screwed down before anything is fitted on it
+                if (next.parent != null && d.Part(next.parent) != null) { var pf = Fasten(d, D.Slot(next.parent)); if (pf != null && pf.kind == StepKind.Screw) return pf; }
+                var back = InstallSteps(d, next, _ => true);
+                if (back != null) { if (back.kind == StepKind.Install) back.text = $"החזר את ה{next.label} של הלקוח למקומו: " + back.text; return back; }
+            }
             if (powered) return S(StepKind.PowerOff, "הכול תוקן! כבה את המכשיר לפני שסוגרים אותו").T(D.name);
             var rest = CloseSteps(d, Have);
             if (rest != null) return rest;

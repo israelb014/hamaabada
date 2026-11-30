@@ -15,78 +15,123 @@ namespace Hamaabada
         Workshop W => Workshop.I;
         DeviceState D => W.Dev;
 
+        RectTransform desk, win, bar; RTLTextMeshPro winTitle, clock; Image winIcon;
+        string openApp;
+
         public override void Build()
         {
-            Frame("מסך בדיקות", new Vector2(1500, 880), Theme.H("#0B1220")); var c = card;
-            var side = UI.Img(c, Theme.Panel2, "round32", "apps"); side.rectTransform.Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-400, 30), new Vector2(-30, -120));
-            apps = UI.Rect("list", side.transform).Fill(16); UI.VList(apps, 10, 0, TextAnchor.UpperCenter);
-            var screen = UI.Img(c, Theme.H("#06101C"), "round32", "screen"); screen.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(30, 30), new Vector2(-420, -120));
-            var wall = UI.Img(screen.transform, new Color(.2f, .82f, .76f, .06f), "glow"); wall.rectTransform.Fill();
-            status = UI.Txt(screen.transform, "", 26, Theme.Muted, TextAlignmentOptions.Right); status.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(30, -70), new Vector2(-30, -14));
-            view = UI.Rect("view", screen.transform).Place(Vector2.zero, Vector2.one, new Vector2(30, 30), new Vector2(-30, -80));
+            // the bench monitor: a dark bezel around a bright desktop
+            Frame(null, new Vector2(1620, 960), Theme.H("#15181D"), false);
+            body.Place(Vector2.zero, Vector2.one, new Vector2(16, 44), new Vector2(-16, -16));
+            var brand = UI.Txt(card, "FANTEX", 18, new Color(1, 1, 1, .45f), TextAlignmentOptions.Center, true, "brand", false, true); brand.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 8), new Vector2(0, 38));
+            var close = UI.Btn(card, "סגור", () => UIRoot.I.Close(this), new Color(1, 1, 1, .12f), Theme.Text, 20, "close"); ((RectTransform)close.transform).At(new Vector2(0, 0), new Vector2(18, 4), new Vector2(130, 36), new Vector2(0, 0)); close.name = "close"; close.Min(-1, 30);
+            var screen = UI.Img(body, Theme.H("#2E7FA8"), "round8", "screen"); screen.rectTransform.Fill(); screen.raycastTarget = true;
+            screen.gameObject.AddComponent<UnityEngine.UI.RectMask2D>();
+            var g1 = UI.Img(screen.transform, Theme.H("#7FD8D0", .85f), "glow", "wall1"); g1.rectTransform.At(new Vector2(.2f, .25f), Vector2.zero, new Vector2(1500, 1500));
+            var g2 = UI.Img(screen.transform, Theme.H("#F4C98A", .55f), "glow", "wall2"); g2.rectTransform.At(new Vector2(.85f, .9f), Vector2.zero, new Vector2(1300, 1300));
+            float barH = UI.Phone ? 62 : 56;
+            // taskbar
+            bar = UI.Img(screen.transform, Theme.H("#F4F6F8", .92f), null, "taskbar").rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, barH));
+            var bh = UI.HList(bar, 10, 0, TextAnchor.MiddleRight); bh.padding = new RectOffset(14, 14, 6, 6);
+            var start = UI.Img(bar, Theme.TealDim, "round8", "start"); start.Size(barH - 14, barH - 14); UI.Icon(start.transform, "chip", Color.white, 26).Free().rectTransform.At(new Vector2(.5f, .5f), Vector2.zero, new Vector2(26, 26));
+            UI.Txt(bar, "חלונות 12", 22, Theme.TextDark, TextAlignmentOptions.Right, true, "os", false, true).Size(120, 30);
+            status = UI.Txt(bar, "", 21, Theme.MutedDark, TextAlignmentOptions.Right, false, "status", true, true); status.Flex(1); status.Size(-1, barH - 20);
+            clock = UI.Txt(bar, "", 21, Theme.TextDark, TextAlignmentOptions.Left, true, "clock", false, true); clock.Size(150, 30);
+            // desktop icons (right) and the window area (left)
+            float iconsW = UI.Phone ? 330 : 350;
+            desk = UI.Rect("desktop", screen.transform).Place(new Vector2(1, 0), new Vector2(1, 1), new Vector2(-iconsW, barH + 12), new Vector2(-14, -14));
+            var grid = desk.gameObject.AddComponent<UnityEngine.UI.GridLayoutGroup>(); grid.cellSize = new Vector2((iconsW - 24) / 2, UI.Phone ? 124 : 132); grid.spacing = new Vector2(8, 8);
+            grid.startCorner = UnityEngine.UI.GridLayoutGroup.Corner.UpperRight; grid.childAlignment = TextAnchor.UpperRight;
+            apps = desk;
+            var ws = UI.Img(screen.transform, new Color(0, 0, 0, .25f), "shadow", "winshadow"); ws.rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(0, barH - 4), new Vector2(-iconsW - 2, 10));
+            win = UI.Img(screen.transform, Color.white, "round16", "window").rectTransform.Place(Vector2.zero, Vector2.one, new Vector2(22, barH + 18), new Vector2(-iconsW - 22, -14));
+            var tb = UI.Img(win, Theme.H("#E9EDF1"), "round16", "titlebar"); tb.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -52), Vector2.zero);
+            var th = UI.HList(tb.transform, 10, 0, TextAnchor.MiddleRight); th.padding = new RectOffset(16, 16, 6, 6);
+            winIcon = UI.Icon(tb.transform, "monitor", Theme.TealDim, 28);
+            winTitle = UI.Txt(tb.transform, "", 24, Theme.TextDark, TextAlignmentOptions.Right, true, "wintitle", false, true); winTitle.Flex(1); winTitle.Size(-1, 34);
+            view = UI.Rect("view", win).Place(Vector2.zero, Vector2.one, new Vector2(28, 22), new Vector2(-28, -66));
         }
 
         public override void OnClose() { if (running != null) App.I.StopCoroutine(running); running = null; if (W.View) { W.stressT = -1; W.View.Load = W.View.Powered ? .15f : 0; } }
 
-        void App1(string name, string icon, System.Action a, bool enabled = true)
+        void App1(string name, string icon, System.Action a, bool enabled = true, string id = null)
         {
-            var b = UI.Btn(apps, name, () => { if (running != null) { App.I.StopCoroutine(running); running = null; W.stressT = -1; } UI.Clear(view); a(); }, enabled ? Theme.Navy : Theme.H("#1A2436"), enabled ? Theme.Text : Theme.Muted, 26, icon, "round16");
-            b.Size(-1, 74); b.interactable = enabled;
+            var tile = UI.Rect("app_" + (id ?? icon), apps);
+            var b = tile.gameObject.AddComponent<Button>(); b.transition = Selectable.Transition.None;
+            var hit = tile.gameObject.AddComponent<Image>(); hit.color = new Color(1, 1, 1, .001f);
+            tile.gameObject.AddComponent<Press>();
+            var sq = UI.Img(tile, enabled ? Color.white : new Color(1, 1, 1, .45f), "round16", "sq"); sq.rectTransform.At(new Vector2(.5f, 1), new Vector2(0, -4), new Vector2(72, 72), new Vector2(.5f, 1));
+            UI.Icon(sq.transform, icon, enabled ? Theme.TealDim : Theme.MutedDark, 40).Free().rectTransform.At(new Vector2(.5f, .5f), Vector2.zero, new Vector2(40, 40));
+            var lb = UI.Img(tile, new Color(1, 1, 1, enabled ? .78f : .4f), "round8", "labelbg"); lb.rectTransform.Place(Vector2.zero, new Vector2(1, 1), new Vector2(4, 2), new Vector2(-4, -82));
+            var t = UI.Txt(lb.transform, name, 19, Theme.TextDark, TextAlignmentOptions.Center, true, "label"); t.rectTransform.Fill(4);
+            b.interactable = enabled;
+            b.onClick.AddListener(() =>
+            {
+                Sound.Play("select", .6f);
+                if (running != null) { App.I.StopCoroutine(running); running = null; W.stressT = -1; }
+                UI.Clear(view); winTitle.text = name; winIcon.sprite = UI.S(icon); a();
+            });
         }
+
+        void Screen(bool on) { win.gameObject.SetActive(on); win.parent.Find("winshadow").gameObject.SetActive(on); }
 
         public override void Refresh()
         {
             UI.Clear(apps); UI.Clear(view);
-            if (!W.View) { status.text = "אין מכשיר על השולחן"; return; }
+            clock.text = App.I.Career != null && !App.I.Career.Free ? $"יום {App.I.Career.S.day} · {System.DateTime.Now:HH:mm}" : System.DateTime.Now.ToString("HH:mm");
+            winTitle.text = "ברוכים הבאים"; winIcon.sprite = UI.S("monitor");
+            if (!W.View) { status.text = "אין מכשיר על השולחן"; Big("אין מכשיר על השולחן", "קבל עבודה בהזמנות ושים מכשיר על השולחן"); return; }
             var b = W.View.Powered ? (W.lastBoot ?? Rules.Boot(D)) : null;
             status.text = $"{D.D.name} · " + (b == null ? "כבוי" : b.message);
             if (b == null)
             {
                 Big("המכשיר כבוי", "הדלק אותו כדי להריץ בדיקות");
-                UI.Btn(view, "הדלק", () => { W.TogglePower(); Refresh(); }, Theme.Teal, Theme.TextDark, 32, "power").transform.SetSiblingIndex(99);
-                ((RectTransform)view.GetChild(view.childCount - 1)).At(new Vector2(.5f, .3f), Vector2.zero, new Vector2(260, 84));
+                var pb = UI.Btn(view, "הדלק את המכשיר", () => { W.TogglePower(); Refresh(); }, Theme.Teal, Theme.TextDark, 30, "power");
+                ((RectTransform)pb.transform).At(new Vector2(.5f, .25f), Vector2.zero, new Vector2(340, 80)); pb.name = "poweron";
                 return;
             }
             if (D.D.cat == Cat.Desktop && App.I.Career.Has("post"))
             {
-                var post = UI.Img(view, Theme.H("#08130A"), "round16", "post"); post.rectTransform.At(new Vector2(0, 0), new Vector2(0, 0), new Vector2(300, 120), Vector2.zero);
-                var t = UI.Txt(post.transform, $"POST  {b.code}", 44, Theme.H("#FF5A3C"), TextAlignmentOptions.Center, true); t.rectTransform.Fill(8);
-                t.font = UI.Heavy;
+                var post = UI.Img(view, Theme.H("#10161C"), "round16", "post"); post.rectTransform.At(new Vector2(0, 0), new Vector2(0, 0), new Vector2(330, 110), Vector2.zero);
+                var pv = UI.VList(post.transform, 0, 0, TextAnchor.MiddleCenter); pv.padding = new RectOffset(10, 10, 8, 8);
+                var t = UI.Txt(post.transform, $"POST  {b.code}", 40, Theme.H("#FF5A3C"), TextAlignmentOptions.Center, true, "code", false, true); t.font = UI.Heavy; t.Size(-1, 50);
+                UI.Txt(post.transform, Jobs.PostMeaning(b.code), 19, Theme.H("#FFB4A6"), TextAlignmentOptions.Center, false, "meaning", true, true).Size(-1, 34);
+                if (!b.boots && Jobs.PostSlot.TryGetValue(b.code, out var ps)) W.See(ps);
             }
             bool display = b.display;
             switch (D.D.cat)
             {
                 case Cat.Desktop:
-                    App1("מידע מערכת", "info", SysInfo, display);
-                    App1("התקנת מערכת הפעלה", "download", InstallOs, display && b.code is "A0" or "A2" && D.AllParts().Any(p => Rules.IsStorage(p.D.type) && !p.broken));
-                    App1("סריקת וירוסים", "virus", Virus, b.boots);
-                    App1("מבחן עומס", "thermo", Stress, b.boots);
-                    App1("מבחן ביצועים", "chart", Bench, b.boots);
-                    App1("אוברקלוקינג", "upgrade", Overclock, b.boots);
+                    App1("מידע מערכת", "info", SysInfo, display, "info");
+                    App1("התקנת מערכת הפעלה", "download", InstallOs, display && !D.os && D.AllParts().Any(p => Rules.IsStorage(p.D.type) && !p.broken), "os");
+                    App1("סריקת וירוסים", "virus", Virus, b.boots, "virus");
+                    App1("מבחן עומס", "thermo", Stress, b.boots, "stress");
+                    App1("מבחן ביצועים", "chart", Bench, b.boots, "bench");
+                    App1("אוברקלוקינג", "upgrade", Overclock, b.boots, "oc");
                     break;
                 case Cat.Laptop:
-                    App1("מידע מערכת", "info", SysInfo, display);
-                    App1("בריאות סוללה", "battery", Battery, b.post);
-                    App1("בדיקת מקלדת", "chip", Keyboard, b.boots);
-                    App1("מבחן עומס", "thermo", Stress, b.boots);
-                    App1("התקנת מערכת הפעלה", "download", InstallOs, b.post && !D.os && D.Part("ssd") != null && !D.Part("ssd").broken);
+                    App1("מידע מערכת", "info", SysInfo, display, "info");
+                    App1("בריאות סוללה", "battery", Battery, b.post, "battery");
+                    App1("בדיקת מקלדת", "chip", Keyboard, b.boots, "keyboard");
+                    App1("מבחן עומס", "thermo", Stress, b.boots, "stress");
+                    App1("התקנת מערכת הפעלה", "download", InstallOs, b.post && !D.os && D.Part("ssd") != null && !D.Part("ssd").broken, "os");
                     break;
                 case Cat.Console:
-                    App1("מידע מערכת", "info", SysInfo, display);
-                    App1("מבחן עומס", "thermo", Stress, b.powers && D.Part("fan") != null);
+                    App1("מידע מערכת", "info", SysInfo, display, "info");
+                    App1("מבחן עומס", "thermo", Stress, b.powers && D.Part("fan") != null, "stress");
                     break;
                 case Cat.Controller:
-                    App1("בדיקת סטיקים", "zoom", Sticks, true);
+                    App1("בדיקת סטיקים", "zoom", Sticks, true, "sticks");
                     break;
                 default:
-                    App1("בדיקת מסך", "phone", ScreenTest, b.powers && D.Part("screen") != null);
-                    App1("בריאות סוללה", "battery", Battery, b.powers);
-                    App1("בדיקת טעינה", "power", Charging, b.powers);
-                    App1("בדיקת מצלמה", "camera", CameraTest, b.boots);
+                    App1("בדיקת מסך", "phone", ScreenTest, b.powers && D.Part("screen") != null, "screen");
+                    App1("בריאות סוללה", "battery", Battery, b.powers, "battery");
+                    App1("בדיקת טעינה", "power", Charging, b.powers, "charging");
+                    App1("בדיקת מצלמה", "camera", CameraTest, b.boots, "camera");
                     break;
             }
-            if (!display && D.D.cat != Cat.Controller && D.D.cat != Cat.Phone) Big("אין אות", b.message);
-            else Big("בחר בדיקה", "הבדיקות מימין");
+            if (!display && D.D.cat != Cat.Controller && D.D.cat != Cat.Phone) { winTitle.text = "אין אות"; Big("אין אות מהמכשיר", b.message); }
+            else Big("בחר בדיקה", "הסמלים מימין פותחים את כלי הבדיקה");
         }
 
         public bool Running => running != null;
@@ -117,21 +162,21 @@ namespace Hamaabada
 
         void Big(string a, string b)
         {
-            var t = UI.Txt(view, a, 64, Theme.Text, TextAlignmentOptions.Center, true); t.rectTransform.Place(new Vector2(0, .5f), new Vector2(1, .8f));
-            var s = UI.Txt(view, b, 30, Theme.Muted, TextAlignmentOptions.Center); s.rectTransform.Place(new Vector2(0, .3f), new Vector2(1, .5f));
+            var t = UI.Txt(view, a, 64, Theme.TextDark, TextAlignmentOptions.Center, true); t.rectTransform.Place(new Vector2(0, .5f), new Vector2(1, .8f));
+            var s = UI.Txt(view, b, 30, Theme.MutedDark, TextAlignmentOptions.Center); s.rectTransform.Place(new Vector2(0, .3f), new Vector2(1, .5f));
         }
 
         RTLTextMeshPro Line(string text, float y, float size = 30, Color? c = null)
         {
-            var t = UI.Txt(view, text, size, c ?? Theme.Text, TextAlignmentOptions.Right); t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -y - size * 1.6f), new Vector2(0, -y));
+            var t = UI.Txt(view, text, size, c ?? Theme.TextDark, TextAlignmentOptions.Right); t.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -y - size * 1.6f), new Vector2(0, -y));
             return t;
         }
 
         Image Progress(float y, out RTLTextMeshPro label)
         {
-            var bg = UI.Img(view, Theme.Panel2, "pill"); bg.rectTransform.Place(new Vector2(.1f, 1), new Vector2(.9f, 1), new Vector2(0, -y - 40), new Vector2(0, -y));
-            var f = UI.Img(bg.transform, Theme.Teal, "pill"); f.rectTransform.Fill(4); f.type = Image.Type.Filled; f.fillMethod = Image.FillMethod.Horizontal; f.fillOrigin = 1; f.fillAmount = 0;
-            label = UI.Txt(view, "", 28, Theme.Muted, TextAlignmentOptions.Center); label.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -y - 100), new Vector2(0, -y - 50));
+            var bg = UI.Img(view, Theme.H("#DAD6CD"), "pill"); bg.rectTransform.Place(new Vector2(.1f, 1), new Vector2(.9f, 1), new Vector2(0, -y - 40), new Vector2(0, -y));
+            var f = UI.Img(bg.transform, Theme.TealDim, "pill"); f.rectTransform.Fill(4); f.type = Image.Type.Filled; f.fillMethod = Image.FillMethod.Horizontal; f.fillOrigin = 1; f.fillAmount = 0;
+            label = UI.Txt(view, "", 28, Theme.MutedDark, TextAlignmentOptions.Center); label.rectTransform.Place(new Vector2(0, 1), new Vector2(1, 1), new Vector2(0, -y - 100), new Vector2(0, -y - 50));
             return f;
         }
 
@@ -148,12 +193,12 @@ namespace Hamaabada
                 var cpu = D.Part("cpu"); L("מעבד: " + (cpu?.D.name ?? "-"));
                 L("לוח אם: " + (D.Part("mb")?.D.name ?? "-"));
                 int installed = D.slots.Where(s => s.part != null && s.part.D.type == "ram").Sum(s => s.part.D.gb), ok = Rules.RamGb(D);
-                L($"זיכרון: {ok}GB" + (ok < installed ? $"  (מותקנים {installed}GB!)" : ""), ok < installed ? Theme.Orange : (Color?)null);
+                L($"זיכרון: {ok}GB" + (ok < installed ? $"  (מותקנים {installed}GB!)" : ""), ok < installed ? Theme.H("#D97706") : (Color?)null);
                 if (ok < installed) foreach (var s in D.slots.Where(s => s.part != null && s.part.D.type == "ram" && s.part.broken)) W.See(s.slot);
                 L("כרטיס מסך: " + (D.Part("gpu")?.D.name ?? (cpu?.D.igpu > 0 ? "גרפיקה מובנית" : "-")));
                 L("אחסון: " + string.Join(", ", D.AllParts().Where(p => Rules.IsStorage(p.D.type) && !p.broken).Select(p => p.D.name)) + $" ({Rules.StorageGb(D)}GB)");
                 var psu = D.Part("psu"); int need = Rules.Watts(D);
-                L($"ספק כוח: {psu?.D.psu ?? 0}W · צריכה משוערת {need}W", psu != null && psu.D.psu < need ? Theme.Red : (Color?)null);
+                L($"ספק כוח: {psu?.D.psu ?? 0}W · צריכה משוערת {need}W", psu != null && psu.D.psu < need ? Theme.RedDark : (Color?)null);
                 L("מערכת הפעלה: " + (D.os ? (D.virus ? "מותקנת · איטית מאוד" : "מותקנת") : "לא מותקנת"));
             }
             else if (D.D.cat == Cat.Laptop)
@@ -207,15 +252,15 @@ namespace Hamaabada
             RTLTextMeshPro Ring(string name, out Image fill)
             {
                 var host = UI.Rect("r", rowR); host.Size(260, 300);
-                var r = UI.Ring(host, 240, 0, Theme.Teal, out fill); r.rectTransform.At(new Vector2(.5f, 1), Vector2.zero, new Vector2(240, 240), new Vector2(.5f, 1));
-                var v = UI.Txt(r.transform, "--", 54, Theme.Text, TextAlignmentOptions.Center, true); v.rectTransform.Fill();
-                var n = UI.Txt(host, name, 28, Theme.Muted, TextAlignmentOptions.Center, true); n.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 50));
+                var r = UI.Ring(host, 240, 0, Theme.TealDim, out fill); r.color = new Color(0, 0, 0, .1f); r.rectTransform.At(new Vector2(.5f, 1), Vector2.zero, new Vector2(240, 240), new Vector2(.5f, 1));
+                var v = UI.Txt(r.transform, "--", 54, Theme.TextDark, TextAlignmentOptions.Center, true); v.rectTransform.Fill();
+                var n = UI.Txt(host, name, 28, Theme.MutedDark, TextAlignmentOptions.Center, true); n.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0), Vector2.zero, new Vector2(0, 50));
                 return v;
             }
             var cpuT = Ring(D.D.cat == Cat.Console ? "שבב" : "מעבד", out var cf);
             RTLTextMeshPro gpuT = null; Image gf = null;
             if (D.D.cat == Cat.Desktop && D.Part("gpu") != null) gpuT = Ring("כרטיס מסך", out gf);
-            var lab = Line("", 520, 32, Theme.Muted);
+            var lab = Line("", 520, 32, Theme.MutedDark);
             W.stressT = 0;
             Run(StressRun(cpuT, cf, gpuT, gf, lab));
         }
@@ -228,8 +273,8 @@ namespace Hamaabada
             for (float t = 0; t < dur; t += Time.deltaTime)
             {
                 c = Mathf.Lerp(c, target.cpu, Time.deltaTime * .7f); g = Mathf.Lerp(g, target.gpu, Time.deltaTime * .7f);
-                cpuT.text = Mathf.RoundToInt(c) + "°"; cf.fillAmount = c / 110f; cf.color = c > 90 ? Theme.Red : c > 78 ? Theme.Orange : Theme.Teal;
-                if (gpuT) { gpuT.text = Mathf.RoundToInt(g) + "°"; gf.fillAmount = g / 110f; gf.color = g > 88 ? Theme.Red : g > 78 ? Theme.Orange : Theme.Teal; }
+                cpuT.text = Mathf.RoundToInt(c) + "°"; cf.fillAmount = c / 110f; cf.color = c > 90 ? Theme.RedDark : c > 78 ? Theme.H("#D97706") : Theme.Teal;
+                if (gpuT) { gpuT.text = Mathf.RoundToInt(g) + "°"; gf.fillAmount = g / 110f; gf.color = g > 88 ? Theme.RedDark : g > 78 ? Theme.H("#D97706") : Theme.Teal; }
                 lab.text = $"דקה {Mathf.FloorToInt(t / dur * 10) + 1} מתוך 10";
                 if (weakPsu && t > 2.5f) { Shutdown(lab, "המחשב כבה תחת עומס: ספק הכוח חלש מדי לרכיבים"); W.See("psu"); yield break; }
                 if (c > Rules.ShutdownTemp || g > Rules.ShutdownTemp + 3) { Shutdown(lab, D.D.cat == Cat.Console ? "הקונסולה התחממה ונכבתה!" : "המכשיר התחמם יותר מדי ונכבה!"); yield break; }
@@ -237,13 +282,13 @@ namespace Hamaabada
                 yield return null;
             }
             lab.text = $"עבר בהצלחה · מקסימום: {Mathf.RoundToInt(c)}°" + (gpuT ? $" / {Mathf.RoundToInt(g)}°" : "");
-            lab.color = Theme.Green; Sound.Play("coin");
+            lab.color = Theme.GreenDark; Sound.Play("coin");
             W.stressT = -1; W.View.Load = .15f; running = null;
         }
 
         void Shutdown(RTLTextMeshPro lab, string msg)
         {
-            lab.text = msg; lab.color = Theme.Red; Sound.Play("deny");
+            lab.text = msg; lab.color = Theme.RedDark; Sound.Play("deny");
             W.stressT = -1; W.View.SetPower(false); W.View.Load = 0; running = null;
             App.I.Toast(msg, 4);
             foreach (var f in new[] { "fan", "fan_f0", "fan_f1", "fan_r" }) if (D.Part(f)?.broken == true) W.See(f);
@@ -254,7 +299,7 @@ namespace Hamaabada
         {
             Line("מבחן ביצועים \"3D-מעבדה\"", 0, 36);
             var bar = Progress(120, out var lab);
-            var score = UI.Txt(view, "", 110, Theme.Teal, TextAlignmentOptions.Center, true); score.rectTransform.Place(new Vector2(0, .2f), new Vector2(1, .55f));
+            var score = UI.Txt(view, "", 110, Theme.TealDim, TextAlignmentOptions.Center, true); score.rectTransform.Place(new Vector2(0, .2f), new Vector2(1, .55f));
             W.stressT = 0;
             Run(Steps(5f, bar, lab, new[] { "סצנה 1: מעבד", "סצנה 2: גרפיקה", "סצנה 3: משולב" }, () =>
             {
@@ -275,8 +320,8 @@ namespace Hamaabada
                 var t = Line($"{label}: +{value}%", y, 32);
                 var sl = UI.Rect("slider", view).Place(new Vector2(.1f, 1), new Vector2(.9f, 1), new Vector2(0, -y - 130), new Vector2(0, -y - 70));
                 var s = sl.gameObject.AddComponent<UnityEngine.UI.Slider>();
-                var bg = UI.Img(sl, Theme.Panel2, "pill"); bg.rectTransform.Place(new Vector2(0, .3f), new Vector2(1, .7f));
-                var fill = UI.Img(UI.Rect("fa", sl).Place(new Vector2(0, .3f), new Vector2(1, .7f)), Theme.Orange, "pill"); fill.rectTransform.Fill();
+                var bg = UI.Img(sl, Theme.H("#DAD6CD"), "pill"); bg.rectTransform.Place(new Vector2(0, .3f), new Vector2(1, .7f));
+                var fill = UI.Img(UI.Rect("fa", sl).Place(new Vector2(0, .3f), new Vector2(1, .7f)), Theme.H("#D97706"), "pill"); fill.rectTransform.Fill();
                 var knob = UI.Img(UI.Rect("ha", sl).Fill(), Color.white, "circle"); knob.rectTransform.sizeDelta = new Vector2(50, 50); knob.raycastTarget = true;
                 s.fillRect = fill.rectTransform; s.handleRect = knob.rectTransform; s.targetGraphic = knob; s.direction = UnityEngine.UI.Slider.Direction.RightToLeft;
                 s.minValue = 0; s.maxValue = 30; s.wholeNumbers = true; s.value = value;
@@ -284,7 +329,7 @@ namespace Hamaabada
             }
             MakeSlider("מעבד", 90, D.ocCpu, v => D.ocCpu = v);
             MakeSlider("כרטיס מסך", 260, D.ocGpu, v => D.ocGpu = v);
-            Line("טיפ: אחרי שינוי, הרץ מבחן עומס ומבחן ביצועים", 440, 26, Theme.Muted);
+            Line("טיפ: אחרי שינוי, הרץ מבחן עומס ומבחן ביצועים", 440, 26, Theme.MutedDark);
         }
 
         void Battery()
@@ -292,9 +337,9 @@ namespace Hamaabada
             var bat = D.Part("battery");
             bool bad = bat == null || bat.broken;
             Line("בריאות סוללה", 0, 40);
-            var r = UI.Ring(view, 300, bad ? .31f : .96f, bad ? Theme.Red : Theme.Green, out _); r.rectTransform.At(new Vector2(.5f, .55f), Vector2.zero, new Vector2(300, 300));
-            var v = UI.Txt(r.transform, bat == null ? "-" : bad ? "31%" : "96%", 70, Theme.Text, TextAlignmentOptions.Center, true); v.rectTransform.Fill();
-            Line(bat == null ? "אין סוללה" : bad ? "הסוללה שחוקה ויש להחליף אותה" : "הסוללה תקינה", 520, 32, bad ? Theme.Red : Theme.Green);
+            var r = UI.Ring(view, 300, bad ? .31f : .96f, bad ? Theme.RedDark : Theme.GreenDark, out _); r.color = new Color(0, 0, 0, .1f); r.rectTransform.At(new Vector2(.5f, .55f), Vector2.zero, new Vector2(300, 300));
+            var v = UI.Txt(r.transform, bat == null ? "-" : bad ? "31%" : "96%", 70, Theme.TextDark, TextAlignmentOptions.Center, true); v.rectTransform.Fill();
+            Line(bat == null ? "אין סוללה" : bad ? "הסוללה שחוקה ויש להחליף אותה" : "הסוללה תקינה", 520, 32, bad ? Theme.RedDark : Theme.GreenDark);
             if (bad && bat != null) W.See("battery");
         }
 
@@ -308,10 +353,10 @@ namespace Hamaabada
             foreach (char ch in "QWERTYUIOPASDFGHJKLZXCVBNM1234567890")
             {
                 bool dead = kb != null && kb.broken && rnd.NextDouble() < .45;
-                var k = UI.Img(grid, dead ? Theme.Red : Theme.Green, "round16");
-                UI.Txt(k.transform, ch.ToString(), 28, Theme.TextDark, TextAlignmentOptions.Center, true).rectTransform.Fill();
+                var k = UI.Img(grid, dead ? Theme.RedDark : Theme.GreenDark, "round16");
+                UI.Txt(k.transform, ch.ToString(), 28, Color.white, TextAlignmentOptions.Center, true).rectTransform.Fill();
             }
-            Line(kb != null && kb.broken ? "חלק מהמקשים לא מגיבים: המקלדת תקולה" : "כל המקשים עובדים", 560, 30, kb != null && kb.broken ? Theme.Red : Theme.Green);
+            Line(kb != null && kb.broken ? "חלק מהמקשים לא מגיבים: המקלדת תקולה" : "כל המקשים עובדים", 560, 30, kb != null && kb.broken ? Theme.RedDark : Theme.GreenDark);
             if (kb != null && kb.broken) W.See("keyboard");
         }
 
@@ -322,15 +367,15 @@ namespace Hamaabada
             foreach (var s in new[] { "stick_l", "stick_r" })
             {
                 var p = D.Part(s);
-                var circ = UI.Img(row, Theme.Panel2, "circle"); circ.Size(280, 280);
-                UI.Img(circ.transform, new Color(1, 1, 1, .2f), "ring").rectTransform.Fill();
-                var dot = UI.Img(circ.transform, Theme.Teal, "circle"); dot.rectTransform.At(new Vector2(.5f, .5f), Vector2.zero, new Vector2(34, 34));
+                var circ = UI.Img(row, Theme.H("#DAD6CD"), "circle"); circ.Size(280, 280);
+                UI.Img(circ.transform, new Color(0, 0, 0, .15f), "ring").rectTransform.Fill();
+                var dot = UI.Img(circ.transform, Theme.TealDim, "circle"); dot.rectTransform.At(new Vector2(.5f, .5f), Vector2.zero, new Vector2(34, 34));
                 bool bad = p == null || p.broken;
-                if (bad) { W.See(s); Tween.Run(Drift(dot.rectTransform)); dot.color = Theme.Red; }
-                UI.Txt(circ.transform, s == "stick_l" ? "שמאל" : "ימין", 26, Theme.Muted, TextAlignmentOptions.Center, true).rectTransform.At(new Vector2(.5f, 0), new Vector2(0, -36), new Vector2(200, 40));
+                if (bad) { W.See(s); Tween.Run(Drift(dot.rectTransform)); dot.color = Theme.RedDark; }
+                UI.Txt(circ.transform, s == "stick_l" ? "שמאל" : "ימין", 26, Theme.MutedDark, TextAlignmentOptions.Center, true).rectTransform.At(new Vector2(.5f, 0), new Vector2(0, -36), new Vector2(200, 40));
             }
             bool any = D.Part("stick_l")?.broken == true || D.Part("stick_r")?.broken == true;
-            Line(any ? "יש סחיפה: הנקודה זזה בלי מגע" : "שני הסטיקים במרכז. תקין", 560, 30, any ? Theme.Red : Theme.Green);
+            Line(any ? "יש סחיפה: הנקודה זזה בלי מגע" : "שני הסטיקים במרכז. תקין", 560, 30, any ? Theme.RedDark : Theme.GreenDark);
         }
 
         IEnumerator Drift(RectTransform dot)
@@ -346,8 +391,8 @@ namespace Hamaabada
             var grid = UI.Rect("cells", view).Place(new Vector2(.3f, .1f), new Vector2(.7f, .85f));
             var g = grid.gameObject.AddComponent<GridLayoutGroup>(); g.cellSize = new Vector2(70, 70); g.spacing = new Vector2(6, 6); g.constraint = GridLayoutGroup.Constraint.FixedColumnCount; g.constraintCount = 5;
             var rnd = new System.Random(3);
-            for (int i = 0; i < 35; i++) UI.Img(grid, s.broken && (i % 5 > 2 && rnd.NextDouble() < .7) ? Theme.Red : Theme.Green, "round16");
-            Line(s.broken ? "אזורים במסך לא מגיבים. המסך סדוק" : "כל המסך מגיב", 580, 30, s.broken ? Theme.Red : Theme.Green);
+            for (int i = 0; i < 35; i++) UI.Img(grid, s.broken && (i % 5 > 2 && rnd.NextDouble() < .7) ? Theme.RedDark : Theme.GreenDark, "round16");
+            Line(s.broken ? "אזורים במסך לא מגיבים. המסך סדוק" : "כל המסך מגיב", 580, 30, s.broken ? Theme.RedDark : Theme.GreenDark);
         }
 
         void Charging()
@@ -355,8 +400,8 @@ namespace Hamaabada
             var p = D.Part("port");
             bool bad = p == null || p.broken || !true;
             Line("בדיקת טעינה", 0, 36);
-            var icon = UI.Icon(view, "battery", bad ? Theme.Red : Theme.Green, 220); icon.rectTransform.At(new Vector2(.5f, .55f), Vector2.zero, new Vector2(220, 220));
-            Line(bad ? "המטען מחובר אבל הטלפון לא נטען" : "נטען · 18W", 520, 32, bad ? Theme.Red : Theme.Green);
+            var icon = UI.Icon(view, "battery", bad ? Theme.RedDark : Theme.GreenDark, 220); icon.rectTransform.At(new Vector2(.5f, .55f), Vector2.zero, new Vector2(220, 220));
+            Line(bad ? "המטען מחובר אבל הטלפון לא נטען" : "נטען · 18W", 520, 32, bad ? Theme.RedDark : Theme.GreenDark);
             if (bad && p != null) W.See("port");
         }
 
@@ -367,7 +412,7 @@ namespace Hamaabada
             Line("בדיקת מצלמה", 0, 36);
             var frame = UI.Img(view, bad ? Theme.H("#0A0A0A") : Theme.H("#2B4D6B"), "round16"); frame.rectTransform.At(new Vector2(.5f, .55f), Vector2.zero, new Vector2(520, 340));
             if (!bad) UI.Img(frame.transform, new Color(1, .9f, .7f, .5f), "glow").rectTransform.Fill(40);
-            UI.Txt(frame.transform, bad ? "תמונה שחורה ומטושטשת" : "תמונה חדה", 30, Theme.Text, TextAlignmentOptions.Center, true).rectTransform.Fill();
+            UI.Txt(frame.transform, bad ? "תמונה שחורה ומטושטשת" : "תמונה חדה", 30, Theme.TextDark, TextAlignmentOptions.Center, true).rectTransform.Fill();
             if (bad && p != null) W.See("camera");
         }
     }

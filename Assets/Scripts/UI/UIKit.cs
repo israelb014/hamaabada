@@ -79,7 +79,7 @@ namespace Hamaabada
             var r = Rect(name, parent);
             var i = r.gameObject.AddComponent<Image>();
             i.sprite = sprite == null ? null : S(sprite); i.color = c;
-            i.type = sprite is "round16" or "round32" or "pill" or "round16_line" or "shadow" ? Image.Type.Sliced : Image.Type.Simple;
+            i.type = sprite is "round8" or "round16" or "round32" or "pill" or "round16_line" or "shadow" ? Image.Type.Sliced : Image.Type.Simple;
             i.preserveAspect = sprite != null && i.type == Image.Type.Simple;
             i.raycastTarget = false;
             return i;
@@ -275,14 +275,16 @@ namespace Hamaabada
             return input;
         }
 
-        /// A small rounded tag ("DDR5", "מתאים"). Never wider than `maxWidth`: the text shrinks, then ends with an ellipsis.
+        /// A small rounded tag ("DDR5", "מתאים"). Sized by its text, never wider than `maxWidth` (then the text shrinks).
         public static Image Chip(Transform parent, string text, Color bg, Color fg, float size = 18, float maxWidth = 260)
         {
-            var c = Img(parent, bg, "round16", "chip");
+            var c = Img(parent, bg, "round8", "chip");
             var t = Txt(c.transform, text, size, fg, TextAlignmentOptions.Center, true, "chiptxt", true, true);
-            t.rectTransform.Fill(); t.rectTransform.offsetMin = new Vector2(10, 0); t.rectTransform.offsetMax = new Vector2(-10, 0);
-            float w = Mathf.Min(maxWidth, t.GetPreferredValues(text, 2000, 0).x + 24);
-            c.Size(w, size + 10);
+            t.rectTransform.Fill(); t.rectTransform.offsetMin = new Vector2(8, 0); t.rectTransform.offsetMax = new Vector2(-8, 0);
+            t.ForceMeshUpdate();
+            float w = Mathf.Clamp(t.GetPreferredValues(t.text, 4000, 100).x + 22, 44, maxWidth);
+            c.Size(w, size + 12);
+            c.rectTransform.sizeDelta = new Vector2(w, size + 12);
             return c;
         }
 

@@ -104,7 +104,7 @@ namespace Hamaabada.EditorTools
                 {
                     var s = new TextureImporterSettings(); t.ReadTextureSettings(s);
                     s.spriteMeshType = SpriteMeshType.FullRect; t.SetTextureSettings(s);
-                    int b = file == "round16" || file == "round16_line" ? 20 : file == "shadow" ? 44 : file == "pill" ? 63 : 40;
+                    int b = file == "round8" ? 11 : file == "round16" || file == "round16_line" ? 20 : file == "shadow" ? 44 : file == "pill" ? 63 : 40;
                     t.spriteBorder = new Vector4(b, b, b, b);
                 }
             }

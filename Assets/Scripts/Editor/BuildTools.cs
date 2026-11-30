@@ -285,6 +285,7 @@ namespace Hamaabada.EditorTools
             Mat("M_DarkWood", Color.white, 0, .55f, "dark_wood", 2);
             Mat("M_Window", Color.black, 0, .3f, emit: Color.white * 1.5f, albedo: File.Exists("Assets/Art/Gen/window_day.png") ? "Assets/Art/Gen/window_day.png" : "Assets/Art/Gen/window_night.png");
             Mat("M_PasteBlob", C(.82f, .83f, .85f), .2f, .6f);
+            Mat("M_Neon", Color.white, 0, .2f, emit: C(.5f, 1.5f, 1.35f), mode: Mode.Fade, albedo: "Assets/Art/Gen/neon.png").SetTexture("_EmissionMap", Tex("Assets/Art/Gen/neon.png"));
             {   // soft additive-free particle for dust puffs, solder smoke and sparks
                 string pp = "Assets/Resources/Materials/FX_Particle.mat";
                 var pm = AssetDatabase.LoadAssetAtPath<Material>(pp);

@@ -91,6 +91,7 @@ namespace Hamaabada
         {
             if (Career != null && !Career.Free) Career.Save();
             InGame = false; Career = null;
+            if (UIR.toasts) UIR.ClearToasts();
             Work.Clear(); Work.holding = null; Work.tool = Tool.Hand;
             UIR.menu.gameObject.SetActive(true); UIR.Hud.Show(false);
             Input_.active = false;
@@ -108,6 +109,7 @@ namespace Hamaabada
         void EnterGame()
         {
             if (demo) { Destroy(demo.gameObject); demo = null; }
+            UIR.ClearToasts();
             InGame = true;
             UIR.menu.gameObject.SetActive(false); UIR.Hud.Show(true);
             Career.Changed += () => { UIR.Hud.Refresh(); };

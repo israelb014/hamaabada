@@ -123,7 +123,10 @@ namespace Hamaabada
                     if (p[0] == "rgb" && s.type == "fan") rgb = true;
                 }
             if (s.type == "psu") needPsu = Mathf.Max(needPsu, Rules.Watts(d) - (d.Part("psu")?.D.watts ?? 0));
-            bool Ok(PartDef p) => Rules.Compatible(d, s, p, out _) && p.perf >= needPerf && (p.type != "psu" || p.psu >= needPsu) && p.gb >= needGb && (!rgb || p.rgb)
+            // replacing a broken part: the same socket, memory type and at least the same size, as a technician would
+            var old = C.S.inventory.FirstOrDefault(p => p.job == d.owner && p.broken && p.D.type == s.type)?.D;
+            bool Like(PartDef p) => old == null || ((old.socket == null || p.socket == old.socket || p.socket == "ANY") && (old.ramType == null || p.ramType == old.ramType) && p.gb >= old.gb && p.psu >= old.psu && p.perf >= old.perf * .8f);
+            bool Ok(PartDef p) => Like(p) && Rules.Compatible(d, s, p, out _) && p.perf >= needPerf && (p.type != "psu" || p.psu >= needPsu) && p.gb >= needGb && (!rgb || p.rgb)
                 && (p.type != "cooler" || p.cool >= (d.Part("cpu")?.D.watts ?? 0) * .85f);
             if (C.Free)
             {
@@ -212,8 +215,10 @@ namespace Hamaabada
         static string Key(AStep a) => a.kind + "|" + a.slot + "|" + a.id + "|" + a.index + "|" + a.app;
 
         /// Works the device on the bench until the assistant says it is ready (or the bot gives up).
+        readonly Queue<string> trace = new();
         IEnumerator WorkDevice(Action<bool> done, int maxSteps = 600)
         {
+            trace.Clear();
             string last = null; int same = 0;
             for (int i = 0; i < maxSteps; i++)
             {
@@ -221,14 +226,15 @@ namespace Hamaabada
                 if (a == null) { done(false); yield break; }
                 if (a.kind == StepKind.Return) { done(true); yield break; }
                 string key = Key(a);
+                trace.Enqueue(key); if (trace.Count > 14) trace.Dequeue();
                 same = key == last ? same + 1 : 0; last = key;
-                if (same > 6) { stuck++; Log($"BOT STUCK on {key}: {a.text} (job {W.JobNow?.kind}, device {W.Dev.def})"); done(false); yield break; }
+                if (same > 6) { stuck++; Log($"BOT STUCK on {key}: {a.text} (job {W.JobNow?.kind}, device {W.Dev.def}) last toast: {UIRoot.I.LastToast}"); done(false); yield break; }
                 bool ok = false;
                 yield return Do(a, r => ok = r);
                 steps++; stepCount[a.kind.ToString()] = stepCount.TryGetValue(a.kind.ToString(), out var n) ? n + 1 : 1;
                 if (!ok && a.kind != StepKind.Info) { same += 2; }
             }
-            stuck++; Log($"BOT gave up after {maxSteps} steps (job {W.JobNow?.kind})"); done(false);
+            stuck++; Log($"BOT gave up after {maxSteps} steps (job {W.JobNow?.kind}); last steps: {string.Join(" > ", trace)}"); done(false);
         }
 
         IEnumerator DoJob(Job j, Action<Jobs.Outcome> done)
@@ -468,6 +474,9 @@ namespace Hamaabada
             // at the bench: a running PC, the camera still, then orbiting slowly
             App.I.StartFree(); yield return Wait(.5f); UIRoot.I.CloseAll(); App.I.FreeDevice("pc", false); UIRoot.I.CloseAll(); yield return Wait(1.5f);
             W.TogglePower(); yield return Wait(4);
+            // spinning fans are real motion, not flicker: they are stopped for the measurement (lights and RGB stay on)
+            foreach (var v in W.views) if (v) v.FreezeFans = true;
+            yield return Wait(.5f);
             yield return Probe.Flicker(sec, dir, "bench_still", x => r = x);
             Log($"FLICKER bench_still frames {r.frames} fps {r.fps:0} lum {r.lum:0.0} mean {r.mean:0.000} p99 {r.p99:0.00} max {r.max:0.00} at {r.worstX},{r.worstY} global {r.globalMax:0.00}");
             bool orbit = true; StartCoroutine(Orbit(() => orbit));
@@ -477,7 +486,7 @@ namespace Hamaabada
             yield return Shot("flicker_bench", false);
         }
 
-        IEnumerator Orbit(Func<bool> on) { while (on()) { CameraRig.I.Orbit(new Vector2(Mathf.Sin(Time.time * .4f) * 90 * Time.deltaTime, Mathf.Cos(Time.time * .3f) * 30 * Time.deltaTime)); yield return null; } }
+        IEnumerator Orbit(Func<bool> on) { while (on()) { CameraRig.I.Orbit(new Vector2(Mathf.Sin(Time.time * .25f) * 36 * Time.deltaTime, 0)); yield return null; } }
 
         IEnumerator Perf()
         {
@@ -513,6 +522,7 @@ namespace Hamaabada
             all.AddRange(new[] { "ספק כוח: 12.1V / 5.0V / 3.3V. תקין", "פוטנציומטר: 1.2kΩ במנוחה במקום 5kΩ. סחיפה!", "תשלום: ₪1,250 · עוד 2 ימים", "RTZ 4070 / RX 7800 ומעלה", "32GB · DDR5 6000 · RGB", "SSD 2.5\" · 500GB", "מעבד: 67° · כרטיס מסך: 71°", "(סוגריים) [מרובעים] 50% +10%", "גרסה 1.1.0 זמינה (מותקנת 1.0.0).", "Ctrl+Z מבטל פעולה · Esc חוזר" });
             all = all.Where(s => !string.IsNullOrEmpty(s)).Distinct().ToList();
             Log($"STRINGS {all.Count} distinct strings");
+            UIRoot.I.menu.gameObject.SetActive(false);
             var root = UI.Img(UIRoot.I.popups, Theme.Card, null, "strings"); root.rectTransform.Fill();
             int per = 34, page = 0;
             for (int i = 0; i < all.Count; i += per)

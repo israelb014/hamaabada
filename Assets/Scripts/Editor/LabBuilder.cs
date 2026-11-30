@@ -153,7 +153,9 @@ namespace Hamaabada.EditorTools
             Place("standing_picture_frame_01", new Vector3(-.75f, 1.69f, 1.17f), 190, 1, d1);
             Place("wooden_bookshelf_worn", new Vector3(3.5f, 0, 1.1f), 180, 1, d1);
             var d2 = Group("UPG_decor2", u);
-            var neon = new GameObject("NeonAnchor"); neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.25f, 1.33f);
+            var neon = GameObject.CreatePrimitive(PrimitiveType.Quad); Object.DestroyImmediate(neon.GetComponent<Collider>());
+            neon.name = "NeonSign"; neon.transform.SetParent(d2, false); neon.transform.localPosition = new Vector3(1.2f, 2.3f, 1.338f); neon.transform.localScale = new Vector3(1.5f, .47f, 1);
+            neon.GetComponent<MeshRenderer>().sharedMaterial = M("M_Neon"); neon.GetComponent<MeshRenderer>().shadowCastingMode = ShadowCastingMode.Off;
             AddLight("neon_glow", LightType.Point, new Vector3(1.2f, 2.2f, 1.1f), Vector3.zero, new Color(.2f, 1f, .9f), .5f, 2.2f, 0, LightmapBakeType.Realtime, LightShadows.None, d2);
 
             // ---- lights: a bright daytime lab. Daylight through the window and four ceiling LED panels are baked;

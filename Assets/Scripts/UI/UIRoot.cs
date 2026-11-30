@@ -169,9 +169,11 @@ namespace Hamaabada
         }
 
         // ------------------------------------------------------------ toasts, tooltip, dialogs
+        public string LastToast;
         public void Toast(string text, float seconds = 2.6f)
         {
             if (string.IsNullOrEmpty(text)) return;
+            LastToast = text;
             // the same message twice in a row only restarts its timer
             for (int i = 0; i < toasts.childCount; i++) { var c = toasts.GetChild(i); if (c.name == "toast:" + text && c.gameObject.activeSelf) return; }
             var bg = UI.Img(toasts, new Color(.05f, .09f, .16f, .96f), "round16", "toast:" + text);
@@ -191,6 +193,8 @@ namespace Hamaabada
             yield return new WaitForSecondsRealtime(s);
             if (g) Tween.Hide(g, .3f, () => { if (g) Destroy(g.gameObject); });
         }
+
+        public void ClearToasts() { for (int i = toasts.childCount - 1; i >= 0; i--) Destroy(toasts.GetChild(i).gameObject); }
 
         public void ToastOnce(string t) { if (recent.Add(t)) { Toast(t); StartCoroutine(Forget(t)); } }
         System.Collections.IEnumerator Forget(string t) { yield return new WaitForSecondsRealtime(3); recent.Remove(t); }
